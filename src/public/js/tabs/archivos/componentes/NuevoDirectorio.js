@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoCarpeta } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoCarpeta } from "../../../iconos.js";
 import { crearDirectorio } from "../../../api.js";
 
 export function NuevoDirectorio({ rutaActual, onCreado }) {

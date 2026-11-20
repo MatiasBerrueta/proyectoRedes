@@ -1,5 +1,5 @@
-import { html, useRef, useEffect } from "../preact.js";
-import { IconoOrden } from "../iconos.js";
+import { html, useRef, useEffect } from "../../../lib/preact.js";
+import { IconoOrden } from "../../../iconos.js";
 
 const COLUMNAS = [
   { campo: "nombre", etiqueta: "Nombre" },

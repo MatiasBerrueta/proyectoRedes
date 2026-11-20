@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoDescargar, IconoMover, IconoEliminar, IconoCerrar } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoDescargar, IconoMover, IconoEliminar, IconoCerrar } from "../../../iconos.js";
 
 export function SeleccionFlotante({
   cantidad,

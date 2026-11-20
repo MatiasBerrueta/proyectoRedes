@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoFilePlus } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoFilePlus } from "../../../iconos.js";
 import { crearArchivo } from "../../../api.js";
 
 export function NuevoArchivo({ rutaActual, onCrear }) {

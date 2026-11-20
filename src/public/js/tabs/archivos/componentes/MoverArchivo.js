@@ -1,5 +1,5 @@
-import { html, useState } from "../preact.js";
-import { IconoMover } from "../iconos.js";
+import { html, useState } from "../../../lib/preact.js";
+import { IconoMover } from "../../../iconos.js";
 import { objetivosAccion } from "../App.js";
 import { moverArchivo } from "../../../api.js";
 

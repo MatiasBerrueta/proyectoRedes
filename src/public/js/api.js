@@ -1,6 +1,5 @@
 import { obtenerIdServidor } from "./servidor/contexto.js";
-
-export const rutaAbsoluta = (ruta) => "/" + String(ruta ?? "").replace(/^\/+|\/+$/g, "");
+import { rutaAbsoluta } from "./lib/utilidades.js";
 
 function urlArchivos(accion) {
   const idServidor = obtenerIdServidor();

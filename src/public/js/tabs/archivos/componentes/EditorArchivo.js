@@ -1,10 +1,10 @@
-import { html, useState, useEffect } from "../preact.js";
+import { html, useState, useEffect } from "../../../lib/preact.js";
 import {
   IconoVolver,
   IconoDescargar,
   IconoDescartar,
   IconoGuardar,
-} from "../iconos.js";
+} from "../../../iconos.js";
 import { guardarArchivo, descargarArchivo } from "../../../api.js";
 
 

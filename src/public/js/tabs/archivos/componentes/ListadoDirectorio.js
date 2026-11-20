@@ -1,5 +1,5 @@
-import { html, useState, useMemo } from "../preact.js";
-import { normalizar, comparar } from "../utilidades.js";
+import { html, useState, useMemo } from "../../../lib/preact.js";
+import { normalizar, compararArchivos } from "../../../lib/utilidades.js";
 import { FilaArchivo } from "./FilaArchivo.js";
 import { BarraHerramientas } from "./BarraHerramientas.js";
 import { SeleccionFlotante } from "./SeleccionFlotante.js";
@@ -24,7 +24,7 @@ export function ListadoDirectorio({ path, archivos, onNavegar }) {
 
     return archivos
       .filter((item) => !termino || normalizar(item.nombre).includes(termino))
-      .sort((a, b) => comparar(a, b, orden));
+      .sort((a, b) => compararArchivos(a, b, orden));
   }, [archivos, busqueda, orden]);
 
   const itemsSeleccionados = useMemo(

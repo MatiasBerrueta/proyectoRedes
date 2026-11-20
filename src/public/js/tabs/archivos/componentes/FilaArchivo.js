@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoArchivo, IconoCarpeta, IconoDots } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoArchivo, IconoCarpeta, IconoDots } from "../../../iconos.js";
 import { objetivosAccion } from "../App.js";
 
 export function FilaArchivo({

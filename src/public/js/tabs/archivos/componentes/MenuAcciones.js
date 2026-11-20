@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoRenombrar, IconoDescargar, IconoMover, IconoEliminar } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoRenombrar, IconoDescargar, IconoMover, IconoEliminar } from "../../../iconos.js";
 
 export function MenuAcciones({ onDescargar }) {
   return html`

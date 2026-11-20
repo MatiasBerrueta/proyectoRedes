@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoBusqueda, IconoPlus, IconoFilePlus, IconoSubir } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoBusqueda, IconoPlus, IconoFilePlus, IconoSubir } from "../../../iconos.js";
 
 export function BarraHerramientas({ busqueda, onBuscar }) {
   return html`

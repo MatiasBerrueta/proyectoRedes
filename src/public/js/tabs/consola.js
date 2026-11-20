@@ -5,18 +5,7 @@ import {
   reiniciarServidor,
   suscribir,
 } from "/js/servidor/servidorWebsocket.js";
-
-function formatBytes(bytes, decimals = 2) {
-  if (!+bytes) return "0 Bytes";
-
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["Bytes", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "ZiB", "YiB"];
-
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
-}
+import { formatBytes, formatearMilisegundos } from "/js/lib/utilidades.js";
 
 const ansi_up = new AnsiUp();
 ansi_up.use_classes = true;
@@ -27,24 +16,6 @@ const estadosMap = {
   stopping: "Deteniendo",
   offline: "Inactivo",
 };
-
-function formatearMilisegundos(milisegundos) {
-  let segundos = Math.floor(milisegundos / 1000);
-  const dias = Math.floor(segundos / 86400);
-  const horas = Math.floor((segundos % 86400) / 3600);
-  const minutos = Math.floor((segundos % 3600) / 60);
-  segundos = segundos % 60;
-
-  if (dias > 0) {
-    return `${dias}d ${horas}h ${minutos}m`;
-  } else if (horas > 0) {
-    return `${horas}h ${minutos}m`;
-  } else if (minutos > 0) {
-    return `${minutos}m ${segundos}s`;
-  } else {
-    return `${segundos}s`;
-  }
-}
 
 let limpiadores = [];
 

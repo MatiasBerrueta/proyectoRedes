@@ -1,4 +1,4 @@
-import { html, render } from "./preact.js";
+import { html, render } from "../../lib/preact.js";
 import { App } from "./App.js";
 
 let contenedorActual = null;

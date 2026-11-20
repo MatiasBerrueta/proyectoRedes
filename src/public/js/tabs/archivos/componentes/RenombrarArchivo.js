@@ -1,5 +1,5 @@
-import { html } from "../preact.js";
-import { IconoRenombrar } from "../iconos.js";
+import { html } from "../../../lib/preact.js";
+import { IconoRenombrar } from "../../../iconos.js";
 import { objetivosAccion } from "../App.js";
 import { renombrarArchivo } from "../../../api.js";
 

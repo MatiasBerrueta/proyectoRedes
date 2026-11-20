@@ -1,5 +1,5 @@
-import { html, useState } from "../preact.js";
-import { IconoSubir } from "../iconos.js";
+import { html, useState } from "../../../lib/preact.js";
+import { IconoSubir } from "../../../iconos.js";
 import { subirArchivos } from "../../../api.js";
 
 export function SubirArchivo({ rutaActual, onSubido }) {

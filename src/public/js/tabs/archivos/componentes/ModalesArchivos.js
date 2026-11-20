@@ -1,4 +1,4 @@
-import { html } from "../preact.js";
+import { html } from "../../../lib/preact.js";
 import { NuevoDirectorio } from "./NuevoDirectorio.js";
 import { NuevoArchivo } from "./NuevoArchivo.js";
 import { SubirArchivo } from "./SubirArchivo.js";

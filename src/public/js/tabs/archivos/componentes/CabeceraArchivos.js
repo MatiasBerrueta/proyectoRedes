@@ -1,4 +1,4 @@
-import { html } from "../preact.js";
+import { html } from "../../../lib/preact.js";
 
 export function CabeceraArchivos({ pathSeparado, onNavegar }) {
   const segmentos = [];

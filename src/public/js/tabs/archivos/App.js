@@ -1,4 +1,4 @@
-import { html, useState, signal } from "./preact.js";
+import { html, useState, signal } from "../../lib/preact.js";
 import { CabeceraArchivos } from "./componentes/CabeceraArchivos.js";
 import { ListadoDirectorio } from "./componentes/ListadoDirectorio.js";
 import { EditorArchivo } from "./componentes/EditorArchivo.js";
