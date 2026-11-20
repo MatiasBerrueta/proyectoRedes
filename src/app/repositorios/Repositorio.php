@@ -1,6 +1,6 @@
 <?php
 class Repositorio {
-  private PDO $conexion;
+  protected PDO $conexion;
 
   public function __construct(PDO $conexion) {
       $this->conexion = $conexion;

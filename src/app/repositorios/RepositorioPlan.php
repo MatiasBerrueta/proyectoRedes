@@ -1,12 +1,8 @@
 <?php
 
-class RepositorioPlan {
-    private $conexion;
+require_once APP_ROOT . 'repositorios/Repositorio.php';
 
-    public function __construct($conexion) {
-        $this->conexion = $conexion;
-    }
-
+class RepositorioPlan extends Repositorio {
     public function obtenerPlanes() {
         try {
             $query = "SELECT * FROM PLAN";

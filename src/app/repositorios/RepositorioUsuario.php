@@ -3,12 +3,6 @@
 require_once APP_ROOT . 'repositorios/Repositorio.php';
 
 class RepositorioUsuario extends Repositorio {
-    private PDO $conexion;
-
-    public function __construct(PDO $conexion) {
-        $this->conexion = $conexion;
-    }
-
     public function insertarUsuario(ModeloUsuario $usuario) {
         $logger = ServicioLogger::obtenerLogger();
 
@@ -81,6 +75,21 @@ class RepositorioUsuario extends Repositorio {
         $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $resultado['client_key'] ?? null;
+    }
+
+    // Devuelve el id numérico del usuario en Pterodactyl.
+    public function obtenerIdUsuarioPterodactyl(int $idUsuario): ?int {
+        $query = "SELECT id_usuario_pterodactyl FROM USUARIO WHERE id_usuario = :idUsuario";
+        $stmt = $this->conexion->prepare($query);
+
+        $stmt->bindParam(':idUsuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return isset($resultado['id_usuario_pterodactyl'])
+            ? $resultado['id_usuario_pterodactyl']
+            : null;
     }
 
     public function obtenerUsuarios() {

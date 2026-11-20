@@ -1,12 +1,8 @@
 <?php
 
-class RepositorioJuego {
-    private $conexion;
+require_once APP_ROOT . 'repositorios/Repositorio.php';
 
-    public function __construct($conexion) {
-        $this->conexion = $conexion;
-    }
-
+class RepositorioJuego extends Repositorio {
     public function obtenerJuegos() {
         try {
             $query = "SELECT * FROM JUEGO";
