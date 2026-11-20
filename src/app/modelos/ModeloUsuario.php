@@ -26,9 +26,7 @@ class ModeloUsuario {
     private bool $notificacionesActivas = true;
     private EstadoUsuario $estado = EstadoUsuario::ACTIVO;
     private ?string $clientKey = null;
-    // devuelve string porque es un UUID
-    // UUID es un hexadecimal de 32 digitos y 4 guiones organizados en cinco grupos
-    private ?string $idUsuarioPterodactyl = null;
+    private ?int $idUsuarioPterodactyl = null;
 
 
     public function __construct(string $email, string $contrasena) {
@@ -45,7 +43,7 @@ class ModeloUsuario {
         $usuario->establecerPais($usuarioArray['pais']);
         $usuario->establecerEstado(EstadoUsuario::from($usuarioArray['estado']));
         $usuario->establecerClientKey($usuarioArray['client_key']);
-        $usuario->establecerIdUsuarioPterodactyl($usuarioArray['id_pterodactyl']);
+        $usuario->establecerIdUsuarioPterodactyl($usuarioArray['id_usuario_pterodactyl']);
 
         return $usuario;
     }
@@ -90,7 +88,7 @@ class ModeloUsuario {
         return $this->clientKey;
     }
 
-    public function obtenerIdUsuarioPterodactyl(): ?string {
+    public function obtenerIdUsuarioPterodactyl(): ?int {
         return $this->idUsuarioPterodactyl;
     }
 
@@ -122,7 +120,7 @@ class ModeloUsuario {
         $this->clientKey = $clientKey;
     }
 
-    public function establecerIdUsuarioPterodactyl(?string $idUsuarioPterodactyl) {
+    public function establecerIdUsuarioPterodactyl(?int $idUsuarioPterodactyl) {
         $this->idUsuarioPterodactyl = $idUsuarioPterodactyl;
     }
 }

@@ -105,7 +105,7 @@ class RepositorioUsuario extends Repositorio {
                         -- notificaciones_activas = :notificacionesActivas,
                         estado = :estado,
                         client_key = :client_key,
-                        id_pterodactyl = :id_pterodactyl
+                        id_usuario_pterodactyl = :id_usuario_pterodactyl
                     WHERE id_usuario = :id";
 
             $stmt = $this->conexion->prepare($query);
@@ -119,7 +119,8 @@ class RepositorioUsuario extends Repositorio {
             // $stmt->bindValue(':notificacionesActivas', $usuario->obtenerNotificacionesActivas(), PDO::PARAM_INT);
             $stmt->bindValue(':estado', $usuario->obtenerEstado()->value, PDO::PARAM_STR);
             $stmt->bindValue(':client_key', $usuario->obtenerClientKey(), PDO::PARAM_STR);
-            $stmt->bindValue(':id_pterodactyl', $usuario->obtenerIdUsuarioPterodactyl(), PDO::PARAM_STR);
+            $stmt->bindValue(':id_usuario_pterodactyl', $usuario->obtenerIdUsuarioPterodactyl(), PDO::PARAM_INT
+            );
 
             return $stmt->execute();
         } catch (PDOException $exception) {

@@ -4,7 +4,7 @@ class ServicioUsuario {
     private RepositorioUsuario $repositorio;
     private pterodactylAppApi $pterodactyl;
 
-    public function __construct(RepositorioUsuario $repositorio, PterodactylAppApi $pterodactyl) {
+    public function __construct(RepositorioUsuario $repositorio, pterodactylAppApi $pterodactyl) {
         $this->repositorio = $repositorio;
         $this->pterodactyl = $pterodactyl;
     }
@@ -26,14 +26,14 @@ class ServicioUsuario {
         $this->repositorio->iniciarTransaccion();
         try {
             $this->repositorio->insertarUsuario($nuevoUsuario);
-            
+
             $datosPterodactyl = $this->pterodactyl->crearUsuario($email, $contrasena);
-            if (empty($datosPterodactyl['client_key']) || empty($datosPterodactyl['pterodactyl_id'])) {
+            if (empty($datosPterodactyl['client_key']) || empty($datosPterodactyl['id_usuario_pterodactyl'])) {
                 throw new RuntimeException('Pterodactyl no devolvió credenciales');
             }
 
             $nuevoUsuario->establecerClientKey($datosPterodactyl['client_key']);
-            $nuevoUsuario->establecerIdUsuarioPterodactyl($datosPterodactyl['pterodactyl_id']);
+            $nuevoUsuario->establecerIdUsuarioPterodactyl($datosPterodactyl['id_usuario_pterodactyl']);
             $this->repositorio->actualizarUsuario($nuevoUsuario);
 
             $this->repositorio->confirmarTransaccion();
@@ -75,13 +75,13 @@ class ServicioUsuario {
 
         $logger = ServicioLogger::obtenerLogger();
         $logger->info("Datos usuario: ", $usuario);
-        
+
         return $usuario;
     }
 
     public function autenticarUsuario(string $email, string $contrasena) {
         $datosUsuario = $this->repositorio->obtenerUsuarioPorEmail($email);
-        
+
         if(!$datosUsuario || !Validar::contrasenaHash($contrasena, $datosUsuario['contrasena'])) {
             return null;
         }

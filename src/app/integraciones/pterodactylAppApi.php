@@ -77,7 +77,7 @@ class pterodactylAppApi {
         // default (allocation): Puerto/IP principal asignado al servidor
         $serverData = [
             'name' => $nombre,
-            'user' => $pterodactylIdUsuario,
+            'user' => $idUsuarioPterodactyl,
             'egg' => $eggId,
             'docker_image' => $dockerImage,
             'startup' => $startup,
@@ -150,7 +150,7 @@ class pterodactylAppApi {
         $pterodactylIdUsuario = $usuarioPterodactyl['attributes']['uuid'];
 
         $logger->info('Usuario creado correctamente', [
-            'pterodactyl_user_id' => $pterodactylIdUsuario
+            'pterodactyl_user_id' => $idUsuarioPterodactyl
         ]);
         
         $clientKey = $this->crearClientApiKey($pterodactylIdUsuario);
@@ -160,7 +160,7 @@ class pterodactylAppApi {
         ]);
 
         return [
-            'pterodactyl_id' => $pterodactylIdUsuario,
+            'id_usuario_pterodactyl' => $idUsuarioPterodactyl,
             'client_key' => $clientKey,
         ];
     }

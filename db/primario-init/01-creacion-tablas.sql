@@ -10,7 +10,7 @@ rol ENUM('ADMIN', 'CLIENTE'),
 estado ENUM('ACTIVO', 'INACTIVO') DEFAULT 'ACTIVO',
 pais VARCHAR(50),
 client_key VARCHAR(255),
-id_pterodactyl VARCHAR(100)
+id_usuario_pterodactyl INT
 );
 
 CREATE TABLE PLAN (
@@ -62,6 +62,7 @@ CREATE TABLE JUEGO (
   nombre VARCHAR(100) NOT NULL,
   descripcion VARCHAR(255) DEFAULT NULL,
   imagen VARCHAR(255) DEFAULT NULL,
+  versiones TEXT NULL,
   estado ENUM('ACTIVO', 'INACTIVO') DEFAULT 'ACTIVO',
   PRIMARY KEY (id_juego),
   UNIQUE KEY unique_nest_id (nest_id)
@@ -73,6 +74,10 @@ CREATE TABLE VARIACION_JUEGO (
   nombre_variacion VARCHAR(100) NOT NULL,
   descripcion_variacion VARCHAR(255),
   egg_id INT NOT NULL,
+  version_env_variable VARCHAR(50) DEFAULT NULL,
+  docker_image VARCHAR(255) DEFAULT NULL,
+  startup TEXT NULL,
+  environment TEXT NULL,
   PRIMARY KEY (id_variacion),
   UNIQUE KEY unique_egg_id (egg_id),
   FOREIGN KEY (id_juego) REFERENCES JUEGO(id_juego) ON DELETE CASCADE
@@ -86,12 +91,24 @@ CREATE TABLE SERVIDOR (
   dominio VARCHAR(100),
   puerto INT,
   estado ENUM('REINICIANDO', 'ACTIVO', 'DETENIDO', 'PARANDO'),
-  id_pterodactyl VARCHAR(100),
+  identifier_pterodactyl VARCHAR(100),
+  id_pterodactyl INT,
   id_variacion INT,
   id_usuario INT,
   PRIMARY KEY (id_servidor),
   FOREIGN KEY (id_variacion) REFERENCES VARIACION_JUEGO(id_variacion),
   FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario)
+);
+
+CREATE TABLE COMPLEMENTO (
+  id_servidor INT NOT NULL,
+  mod_id VARCHAR(64) NOT NULL,
+  nombre_archivo VARCHAR(255) NOT NULL,
+  version_id VARCHAR(32) NOT NULL,
+  version_numero VARCHAR(64) DEFAULT NULL,
+  tipo ENUM('MOD', 'PLUGIN') NOT NULL DEFAULT 'MOD',
+  PRIMARY KEY (id_servidor, mod_id),
+  FOREIGN KEY (id_servidor) REFERENCES SERVIDOR(id_servidor) ON DELETE CASCADE
 );
 
 CREATE TABLE LOG (
