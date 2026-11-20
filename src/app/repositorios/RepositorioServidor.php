@@ -72,11 +72,109 @@ class RepositorioServidor extends Repositorio {
                 error_log("No se encontró el juego");
             }
 
-            return $stmt->fetch(PDO::FETCH_ASSOC);
+            $juego = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($juego) {
+                $mods = $this->obtenerComplementosServidor($identifierPterodactyl, $idUsuario);
+                $juego['mods'] = $mods;
+                $juego['mods_ids'] = array_column($mods, 'mod_id');
+            }
+
+            return $juego;
         } catch (PDOException $exception) {
             error_log($exception->getMessage());
             throw $exception;
         }
+    }
+
+    public function obtenerComplementosServidor(string $identifierPterodactyl, int $idUsuario): array {
+        $query = "SELECT c.mod_id,
+                         c.nombre_archivo,
+                         c.version_id,
+                         c.version_numero,
+                         c.tipo
+                    FROM COMPLEMENTO c
+                    JOIN SERVIDOR s ON c.id_servidor = s.id_servidor
+                    WHERE s.identifier_pterodactyl = :identifier_pterodactyl
+                    AND s.id_usuario = :id_usuario
+                    ORDER BY c.mod_id;";
+        $stmt = $this->conexion->prepare($query);
+
+        $stmt->bindParam(':identifier_pterodactyl', $identifierPterodactyl, PDO::PARAM_STR);
+        $stmt->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function obtenerComplemento(string $identifierPterodactyl, int $idUsuario, string $modId): ?array {
+        $query = "SELECT c.mod_id,
+                         c.nombre_archivo,
+                         c.version_id,
+                         c.version_numero,
+                         c.tipo
+                    FROM COMPLEMENTO c
+                    JOIN SERVIDOR s ON c.id_servidor = s.id_servidor
+                    WHERE s.identifier_pterodactyl = :identifier_pterodactyl
+                    AND s.id_usuario = :id_usuario
+                    AND c.mod_id = :mod_id
+                    LIMIT 1;";
+        $stmt = $this->conexion->prepare($query);
+
+        $stmt->bindParam(':identifier_pterodactyl', $identifierPterodactyl, PDO::PARAM_STR);
+        $stmt->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->bindParam(':mod_id', $modId, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $complemento = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $complemento ?: null;
+    }
+
+    public function guardarComplemento(
+        string $identifierPterodactyl,
+        int $idUsuario,
+        string $modId,
+        string $nombreArchivo,
+        string $versionId,
+        ?string $versionNumero,
+        string $tipo = 'MOD'
+    ): void {
+        $query = "INSERT INTO COMPLEMENTO (id_servidor, mod_id, nombre_archivo, version_id, version_numero, tipo)
+                  SELECT id_servidor, :mod_id, :nombre_archivo, :version_id, :version_numero, :tipo
+                  FROM SERVIDOR
+                  WHERE identifier_pterodactyl = :identifier_pterodactyl
+                  AND id_usuario = :id_usuario
+                  ON DUPLICATE KEY UPDATE
+                    nombre_archivo = VALUES(nombre_archivo),
+                    version_id = VALUES(version_id),
+                    version_numero = VALUES(version_numero),
+                    tipo = VALUES(tipo);";
+        $stmt = $this->conexion->prepare($query);
+
+        $stmt->bindParam(':mod_id', $modId, PDO::PARAM_STR);
+        $stmt->bindParam(':nombre_archivo', $nombreArchivo, PDO::PARAM_STR);
+        $stmt->bindParam(':version_id', $versionId, PDO::PARAM_STR);
+        $stmt->bindParam(':version_numero', $versionNumero, PDO::PARAM_STR);
+        $stmt->bindParam(':tipo', $tipo, PDO::PARAM_STR);
+        $stmt->bindParam(':identifier_pterodactyl', $identifierPterodactyl, PDO::PARAM_STR);
+        $stmt->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    public function eliminarComplemento(string $identifierPterodactyl, int $idUsuario, string $modId): void {
+        $query = "DELETE c
+                    FROM COMPLEMENTO c
+                    JOIN SERVIDOR s ON c.id_servidor = s.id_servidor
+                    WHERE s.identifier_pterodactyl = :identifier_pterodactyl
+                    AND s.id_usuario = :id_usuario
+                    AND c.mod_id = :mod_id;";
+        $stmt = $this->conexion->prepare($query);
+
+        $stmt->bindParam(':identifier_pterodactyl', $identifierPterodactyl, PDO::PARAM_STR);
+        $stmt->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
+        $stmt->bindParam(':mod_id', $modId, PDO::PARAM_STR);
+        $stmt->execute();
     }
 
     public function insertarServidor() {

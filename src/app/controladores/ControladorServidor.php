@@ -96,30 +96,221 @@ class ControladorServidor extends Controlador {
         $this->requiereLogin();
 
         $modUrl = $_POST['mod_url'] ?? null;
+        $modId = trim((string) ($_POST['project_id'] ?? ''));
+        $nombreArchivo = trim((string) ($_POST['filename'] ?? ''));
+        $versionId = trim((string) ($_POST['version_id'] ?? ''));
+        $versionNumero = isset($_POST['version_numero'])
+            ? trim((string) $_POST['version_numero'])
+            : null;
+        $tipo = strtoupper(trim((string) ($_POST['tipo'] ?? 'MOD')));
+
+        if (!in_array($tipo, ['MOD', 'PLUGIN'], true)) {
+            $tipo = 'MOD';
+        }
+
         $idUsuario = $_SESSION['usuario']['id'];
 
         $logger->info('Subir mod solicitado', [
             'user_id' => $idUsuario,
-            'server_id' => $idServidor
+            'server_id' => $idServidor,
+            'mod_id' => $modId,
+            'version_id' => $versionId
         ]);
 
-        if (!$idServidor || !$modUrl) {
+        if (!$idServidor || !$modUrl || $modId === '' || $nombreArchivo === '' || $versionId === '') {
             $logger->warning('Subir mod llamado sin parámetros requeridos', [
-                'user_id' => $idUsuario
+                'user_id' => $idUsuario,
+                'server_id' => $idServidor
             ]);
+
             http_response_code(400);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'success' => false,
+                'error' => 'Faltan datos para instalar el mod.'
+            ], JSON_UNESCAPED_UNICODE);
             return;
         }
 
-        $resultado = $this->servicioServidor->subirMod($idServidor, $idUsuario, $modUrl);
+        try {
+            $resultado = $this->servicioServidor->subirMod(
+                $idServidor,
+                $idUsuario,
+                $modUrl,
+                $modId,
+                $nombreArchivo,
+                $versionId,
+                $versionNumero,
+                $tipo
+            );
+        } catch (Throwable $exception) {
+            $logger->error('Excepción al subir mod', [
+                'user_id' => $idUsuario,
+                'server_id' => $idServidor,
+                'error' => $exception->getMessage()
+            ]);
+
+            http_response_code(500);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'success' => false,
+                'error' => 'No se pudo instalar el mod.'
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
 
         $logger->debug('Subir mod resultado', [
             'user_id' => $idUsuario,
             'result' => $resultado
         ]);
 
+        http_response_code(($resultado['success'] ?? false) ? 200 : 500);
         header('Content-Type: application/json');
-        echo $resultado;
+        echo json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public function obtenerMods(string $idServidor): void {
+        $logger = ServicioLogger::obtenerLogger();
+        $this->requiereLogin();
+
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+
+        try {
+            $datos = $this->servicioServidor->obtenerDatosMods($idServidor, $idUsuario);
+        } catch (Throwable $exception) {
+            $logger->error('Error al obtener los mods del servidor', [
+                'user_id' => $idUsuario,
+                'server_id' => $idServidor,
+                'error' => $exception->getMessage()
+            ]);
+
+            $this->responderError($exception, 'No se pudieron obtener los mods del servidor.');
+            return;
+        }
+
+        $this->responderJson($datos);
+    }
+
+    public function desinstalarMod(string $idServidor): void {
+        $logger = ServicioLogger::obtenerLogger();
+        $this->requiereLogin();
+
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+        $datos = $this->leerCuerpoJson();
+        $modId = trim((string) ($datos['mod_id'] ?? ''));
+
+        if ($modId === '') {
+            $this->responderJson([
+                'success' => false,
+                'error' => 'Falta el identificador del mod.'
+            ], 400);
+            return;
+        }
+
+        try {
+            $resultado = $this->servicioServidor->desinstalarMod($idServidor, $idUsuario, $modId);
+        } catch (Throwable $exception) {
+            $logger->error('Error al desinstalar mod', [
+                'user_id' => $idUsuario,
+                'server_id' => $idServidor,
+                'mod_id' => $modId,
+                'error' => $exception->getMessage()
+            ]);
+
+            $this->responderError($exception, 'No se pudo desinstalar el mod.');
+            return;
+        }
+
+        $this->responderJson($resultado);
+    }
+
+    public function actualizarMod(string $idServidor): void {
+        $logger = ServicioLogger::obtenerLogger();
+        $this->requiereLogin();
+
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+        $datos = $this->leerCuerpoJson();
+
+        $modId = trim((string) ($datos['mod_id'] ?? ''));
+        $modUrl = trim((string) ($datos['mod_url'] ?? ''));
+        $nombreArchivo = trim((string) ($datos['filename'] ?? ''));
+        $versionId = trim((string) ($datos['version_id'] ?? ''));
+        $versionNumero = isset($datos['version_numero'])
+            ? trim((string) $datos['version_numero'])
+            : null;
+        $tipo = strtoupper(trim((string) ($datos['tipo'] ?? 'MOD')));
+
+        if (!in_array($tipo, ['MOD', 'PLUGIN'], true)) {
+            $tipo = 'MOD';
+        }
+
+        if ($modId === '' || $modUrl === '' || $nombreArchivo === '' || $versionId === '') {
+            $this->responderJson([
+                'success' => false,
+                'error' => 'Faltan datos para actualizar el mod.'
+            ], 400);
+            return;
+        }
+
+        try {
+            $resultado = $this->servicioServidor->actualizarMod(
+                $idServidor,
+                $idUsuario,
+                $modId,
+                $modUrl,
+                $nombreArchivo,
+                $versionId,
+                $versionNumero,
+                $tipo
+            );
+        } catch (Throwable $exception) {
+            $logger->error('Error al actualizar mod', [
+                'user_id' => $idUsuario,
+                'server_id' => $idServidor,
+                'mod_id' => $modId,
+                'version_id' => $versionId,
+                'error' => $exception->getMessage()
+            ]);
+
+            $this->responderError($exception, 'No se pudo actualizar el mod.');
+            return;
+        }
+
+        $this->responderJson($resultado);
+    }
+
+    private function leerCuerpoJson(): array {
+        $contenido = file_get_contents('php://input');
+
+        if (!is_string($contenido) || trim($contenido) === '') {
+            return [];
+        }
+
+        $datos = json_decode($contenido, true);
+
+        return is_array($datos) ? $datos : [];
+    }
+
+    private function responderJson(array $datos, int $codigo = 200): void {
+        http_response_code($codigo);
+        header('Content-Type: application/json');
+        echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    private function responderError(Throwable $exception, string $mensaje): void {
+        $codigo = (int) $exception->getCode();
+
+        if ($codigo === 404 || $codigo === 400) {
+            $mensaje = $exception->getMessage() ?: $mensaje;
+        } else {
+            $codigo = 500;
+            $mensaje = 'Ocurrió un error inesperado.';
+        }
+
+        $this->responderJson([
+            'success' => false,
+            'error' => $mensaje
+        ], $codigo);
     }
 
     public function renombrarArchivo(string $idServidor): void {

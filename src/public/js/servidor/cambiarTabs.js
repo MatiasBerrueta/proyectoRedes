@@ -1,6 +1,7 @@
 // Tabs cuyo modulo vive en una carpeta con varios archivos en lugar de un unico .js
 const MODULOS_TABS = {
   archivos: "/js/tabs/archivos/index.js",
+  mods: "/js/tabs/mods/index.js",
 };
 
 function rutaModuloTab(tabNombre) {

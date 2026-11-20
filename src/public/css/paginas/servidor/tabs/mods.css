@@ -1,33 +1,217 @@
-.mods-tab {
-  nav ul{
-    display: flex;
-    column-gap: 0.5rem;
-    list-style: none;
-    margin-block: 0.75rem;
-    padding: 0.5rem;
-    border-radius: 5px;
-    border: 1px solid var(--color-borde);
-    background-color: var(--color-superficie-2);
+.mods-nav {
+  margin-bottom: 1.5rem;
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--color-borde);
 
-    li a {
-      display: block;
-      padding: 0.5rem 1rem;
-      font-size: var(--texto-base);
-      text-decoration: none;
-      color: var(--color-texto-secundario);
-      cursor: pointer;
-      border-radius: 5px;
+  ul {
+    display: flex;
+    list-style: none;
+  }
+
+  li a {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 3px solid transparent;
+    text-decoration: none;
+    font-weight: bold;
+    color: var(--color-texto-secundario);
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    &:hover {
+      color: var(--color-texto);
+    }
+
+    &.activo {
+      border-color: var(--azul-logo);
+      color: var(--azul-logo);
 
       &:hover {
-        color: var(--color-texto);
-        background-color: var(--gris-900);
-      }
-
-      &.seleccionado {
-        color: var(--azul-logo);
-        background-color: var(--azul-transparente);
+        border-color: var(--azul-logo-claro);
+        color: var(--azul-logo-claro);
       }
     }
+  }
+}
+
+.mods-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2rem;
+  text-align: center;
+  border: 1px dashed var(--color-borde);
+  border-radius: 5px;
+  background-color: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-s);
+
+  strong {
+    color: var(--color-texto);
+    font-size: var(--texto-base);
+  }
+}
+
+.mods-instalados {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mods-instalados__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+
+  h3 {
+    font-size: var(--texto-base);
+    color: var(--color-texto);
+  }
+}
+
+.mods-instalados__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.mods-instalados__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mods-instalados__aviso {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-amarillo-500);
+  border-radius: 5px;
+  background-color: var(--color-superficie);
+  color: var(--color-amarillo-500);
+  font-size: var(--texto-s);
+}
+
+.mods-instalados__cantidad {
+  font-size: var(--texto-s);
+  color: var(--color-texto-secundario);
+}
+
+.mods-instalados__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila-mod {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 5px;
+  background-color: var(--color-superficie);
+}
+
+.fila-mod__principal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fila-mod__icono {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background-color: var(--color-superficie-2);
+  object-fit: cover;
+}
+
+.fila-mod__icono--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--texto-g);
+}
+
+.fila-mod__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.fila-mod__nombre {
+  overflow: hidden;
+  color: var(--color-texto);
+  font-size: var(--texto-base);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-mod__autor {
+  margin-top: 0.15rem;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-s);
+  font-weight: 400;
+}
+
+.fila-mod__meta {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.15rem;
+  max-width: 260px;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-s);
+  text-align: left;
+}
+
+.fila-mod__version {
+  color: var(--color-texto);
+  font-weight: 500;
+}
+
+.fila-mod__archivo {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-texto-secundario);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-mod__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .fila-mod {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: flex-start;
+  }
+
+  .fila-mod__meta {
+    max-width: 100%;
+  }
+
+  .fila-mod__acciones {
+    justify-content: flex-start;
   }
 }
 
@@ -37,22 +221,13 @@
   margin-bottom: 1rem;
   column-gap: 0.75rem;
 
-  input,
-  select {
-    padding-inline: 1rem;
-    border: 1px solid var(--color-borde);
-    border-radius: 5px;
-    background-color: var(--color-superficie);
-  }
-
   input {
     flex: 10;
     padding: 0.5rem 1rem;
-  }
-
-  select {
-    width: max-content;
-    cursor: pointer;
+    border: 1px solid var(--color-borde);
+    border-radius: 5px;
+    background-color: var(--color-superficie);
+    margin-top: 0;
   }
 
   .boton {
@@ -60,52 +235,87 @@
   }
 }
 
+.barra-busqueda__servidor {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 5px;
+  background-color: var(--color-superficie);
+  white-space: nowrap;
+  font-size: var(--texto-s);
+  color: var(--color-texto-secundario);
+}
+
+.barra-busqueda__loader {
+  color: var(--color-texto);
+  font-weight: bold;
+}
+
+.mods-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--color-amarillo-500);
+  border-radius: 5px;
+  background-color: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-s);
+
+  strong {
+    color: var(--color-amarillo-500);
+    font-size: var(--texto-base);
+  }
+}
+
+.error .boton {
+  margin: 0.75rem auto 0;
+}
+
 .lista-mods {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   gap: 1rem;
 }
 
 .card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  overflow: hidden;
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: 5px;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.card-header {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
 }
 
 .mod-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 5px;
+  width: 112px;
+  height: auto;
+  align-self: stretch;
+  flex-shrink: 0;
   object-fit: cover;
   background-color: var(--color-superficie-2);
-  flex-shrink: 0;
 }
 
 .mod-icon-placeholder {
-  width: 64px;
-  height: 64px;
-  border-radius: 5px;
-  background-color: var(--color-superficie-2);
+  width: 112px;
+  align-self: stretch;
   flex-shrink: 0;
+  background-color: var(--color-superficie-2);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--texto-g);
+  font-size: 2rem;
 }
 
 .mod-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   flex: 1;
   min-width: 0;
+  padding: 0.75rem 0 0.75rem 1rem;
 }
 
 .mod-name {
@@ -136,14 +346,17 @@
 
 .card-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.75rem;
 }
 
 .stats {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 .stat {
@@ -166,6 +379,7 @@
 }
 
 .install-btn {
+  width: 100%;
   color: var(--azul-logo);
   border-color: var(--azul-logo);
   white-space: nowrap;
@@ -180,6 +394,47 @@
 
 .install-btn:active {
   transform: scale(0.98);
+}
+
+@keyframes girar-icono {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.icono-girando {
+  animation: girar-icono 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icono-girando {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .mod-icon,
+  .mod-icon-placeholder {
+    width: 80px;
+  }
+}
+
+@media (max-width: 560px) {
+  .mod-info {
+    padding: 0.75rem 0 0.75rem 0.75rem;
+  }
+
+  .card-footer {
+    flex-basis: 100%;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .install-btn {
+    width: auto;
+  }
 }
 
 .loading,

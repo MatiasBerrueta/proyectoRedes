@@ -45,6 +45,58 @@ export async function apiRequest(ruta, datos) {
   return leerRespuesta(respuesta);
 }
 
+function resolverIdServidor(idServidor) {
+  const id = idServidor ?? obtenerIdServidor();
+
+  if (!id) {
+    throw new Error("No se pudo determinar el servidor actual.");
+  }
+
+  return id;
+}
+
+export async function instalarMod(datos, idServidor) {
+  const id = resolverIdServidor(idServidor);
+
+  const respuesta = await fetch(`/api/servidores/${id}/subirMod`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(datos),
+  });
+
+  return leerRespuesta(respuesta);
+}
+
+export async function obtenerDatosMods(idServidor) {
+  const id = resolverIdServidor(idServidor);
+
+  const respuesta = await fetch(`/api/servidores/${id}/mods`, {
+    method: "GET",
+  });
+
+  return leerRespuesta(respuesta);
+}
+
+async function accionMod(accion, datos, idServidor) {
+  const id = resolverIdServidor(idServidor);
+
+  const respuesta = await fetch(`/api/servidores/${id}/${accion}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+
+  return leerRespuesta(respuesta);
+}
+
+export async function desinstalarMod(modId, idServidor) {
+  return accionMod("desinstalarMod", { mod_id: modId }, idServidor);
+}
+
+export async function actualizarMod(datos, idServidor) {
+  return accionMod("actualizarMod", datos, idServidor);
+}
+
 export async function subirArchivos(directorio, archivos) {
   const datos = new FormData();
   datos.append("ruta", rutaAbsoluta(directorio));

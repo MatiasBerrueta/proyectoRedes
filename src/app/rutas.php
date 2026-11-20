@@ -209,6 +209,18 @@ $router->post('/api/servidores/([a-zA-Z0-9]+)/subirMod', function($idServidor) u
     $controladorServidor->subirMod($idServidor);
 });
 
+$router->get('/api/servidores/([a-zA-Z0-9]+)/mods', function($idServidor) use ($controladorServidor) {
+    $controladorServidor->obtenerMods($idServidor);
+});
+
+$router->post('/api/servidores/([a-zA-Z0-9]+)/desinstalarMod', function($idServidor) use ($controladorServidor) {
+    $controladorServidor->desinstalarMod($idServidor);
+});
+
+$router->post('/api/servidores/([a-zA-Z0-9]+)/actualizarMod', function($idServidor) use ($controladorServidor) {
+    $controladorServidor->actualizarMod($idServidor);
+});
+
 $router->get('api/servidores/([a-zA-Z0-9]+)/archivos', function($idServidor) use ($controladorJuego) {
     $controladorJuego->listarArchivos($idServidor);
 });
