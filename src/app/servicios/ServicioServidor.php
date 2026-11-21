@@ -2,13 +2,201 @@
 
 class ServicioServidor {
     private pterodactylClientApi $pterodactylCliente;
+    private pterodactylAppApi $pterodactylApp;
     private RepositorioServidor $repositorioServidor;
     private RepositorioUsuario $repositorioUsuario;
+    private RepositorioPlan $repositorioPlan;
+    private RepositorioJuego $repositorioJuego;
 
-    public function __construct(pterodactylClientApi $pterodactylCliente,  RepositorioServidor $repositorioServidor, RepositorioUsuario $repositorioUsuario) {
+    public function __construct(
+        pterodactylClientApi $pterodactylCliente,
+        pterodactylAppApi $pterodactylApp,
+        RepositorioServidor $repositorioServidor,
+        RepositorioUsuario $repositorioUsuario,
+        RepositorioPlan $repositorioPlan,
+        RepositorioJuego $repositorioJuego
+    ) {
         $this->pterodactylCliente = $pterodactylCliente;
+        $this->pterodactylApp = $pterodactylApp;
         $this->repositorioServidor = $repositorioServidor;
         $this->repositorioUsuario = $repositorioUsuario;
+        $this->repositorioPlan = $repositorioPlan;
+        $this->repositorioJuego = $repositorioJuego;
+    }
+
+    public function obtenerPlanActivoUsuario(int $idUsuario) {
+        return $this->repositorioPlan->obtenerPlanUsuario($idUsuario);
+    }
+
+    public function obtenerJuegosDisponibles(): array {
+        return $this->repositorioJuego->obtenerJuegosConVariaciones();
+    }
+
+    // Orquesta la creacion completa de un servidor:
+    // 1) valida datos y que el usuario tenga plan y cuenta de Pterodactyl
+    // 2) busca la variacion de juego (egg/nest) elegida y una allocation libre
+    // 3) crea el servidor en Pterodactyl
+    // 4) guarda el registro en nuestra base de datos
+    public function crearServidor(int $idUsuario, array $datos): array {
+        $logger = ServicioLogger::obtenerLogger();
+
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        $idVariacion = (int) ($datos['variacion'] ?? 0);
+        $versionJuego = trim((string) ($datos['version'] ?? ''));
+        $descripcion = trim((string) ($datos['descripcion'] ?? ''));
+
+        if ($nombre === '' || $idVariacion <= 0) {
+            return ['success' => false, 'error' => 'El nombre y el juego son obligatorios'];
+        }
+
+        $idUsuarioPterodactyl = $this->repositorioUsuario->obtenerIdUsuarioPterodactyl($idUsuario);
+
+        if (!$idUsuarioPterodactyl) {
+            $logger->error('Usuario sin cuenta de Pterodactyl vinculada', ['user_id' => $idUsuario]);
+            return ['success' => false, 'error' => 'Tu usuario no está vinculado a Pterodactyl'];
+        }
+
+
+        // Validacion de plan desactivado mientras no se implementa sistema de planes
+        // $plan = $this->repositorioPlan->obtenerPlanUsuario($idUsuario);
+
+        // if (!$plan) {
+        //     return ['success' => false, 'error' => 'No tenés un plan contratado activo'];
+        // }
+
+        $variacion = $this->repositorioServidor->obtenerVariacion($idVariacion);
+
+        if (!$variacion) {
+            return ['success' => false, 'error' => 'El juego seleccionado no está disponible'];
+        }
+
+        $versiones = json_decode((string) ($variacion['versiones'] ?? ''), true);
+        $versiones = is_array($versiones) ? $versiones : [];
+        $versionEnvVariable = trim((string) ($variacion['version_env_variable'] ?? ''));
+
+        if ($versionEnvVariable !== '' && $versiones !== []) {
+            if ($versionJuego === '' || !in_array($versionJuego, $versiones, true)) {
+                return ['success' => false, 'error' => 'La versión seleccionada no es válida para este juego'];
+            }
+        } else {
+            $versionJuego = '';
+        }
+
+        $metadataEgg = $this->resolverMetadataEgg($variacion);
+
+        if (!$metadataEgg) {
+            $logger->error('No se pudo obtener la metadata del egg', [
+                'user_id' => $idUsuario,
+                'id_variacion' => $idVariacion,
+            ]);
+            return ['success' => false, 'error' => 'No se pudo obtener la configuración del juego'];
+        }
+
+        if ($versionEnvVariable !== '' && $versionJuego !== '') {
+            $metadataEgg['environment'][$versionEnvVariable] = $versionJuego;
+        }
+
+        $allocation = $this->pterodactylApp->obtenerAllocacionLibre();
+
+        if (!$allocation) {
+            $logger->error('No hay allocations libres para crear el servidor', ['user_id' => $idUsuario]);
+            return ['success' => false, 'error' => 'No hay recursos disponibles en este momento, intentá más tarde'];
+        }
+
+        // Limites fijos de recursos (valores bajos para pruebas).
+        // Pterodactyl espera RAM y disco en MB y la cpu en porcentaje de core.
+        $limites = [
+            'ram' => 2 * 1024,     // 2 GB
+            'disco' => 20 * 1024,  // 20 GB
+            'cpu' => 100,          // 1 core
+            'io' => 500,
+        ];
+
+        $logger->info('Creando servidor en Pterodactyl', [
+            'user_id' => $idUsuario,
+            'nombre' => $nombre,
+            'id_variacion' => $idVariacion,
+        ]);
+
+        $respuesta = $this->pterodactylApp->crearServidor(
+            $nombre,
+            $idUsuarioPterodactyl,
+            (int) $variacion['egg_id'],
+            $metadataEgg['docker_image'],
+            $metadataEgg['startup'],
+            $metadataEgg['environment'],
+            $limites,
+            (int) $allocation['id']
+        );
+
+        if (!isset($respuesta['attributes']['identifier'], $respuesta['attributes']['id'])) {
+            $logger->error('Error creando servidor en Pterodactyl', ['response' => $respuesta]);
+            return ['success' => false, 'error' => 'No se pudo crear el servidor en Pterodactyl'];
+        }
+
+        $identifierPterodactyl = (string) $respuesta['attributes']['identifier'];
+        $idPterodactyl = (int) $respuesta['attributes']['id'];
+
+        try {
+            $idServidor = $this->repositorioServidor->insertarServidor([
+                'nombre' => $nombre,
+                'descripcion' => $descripcion !== '' ? mb_substr($descripcion, 0, 200) : null,
+                'version_juego' => $versionJuego !== '' ? mb_substr($versionJuego, 0, 50) : null,
+                'dominio' => $allocation['ip'],
+                'puerto' => (int) $allocation['puerto'],
+                'estado' => 'REINICIANDO', // arranca instalándose en Pterodactyl
+                'identifier_pterodactyl' => $identifierPterodactyl,
+                'id_pterodactyl' => $idPterodactyl,
+                'id_variacion' => (int) $variacion['id_variacion'],
+                'id_usuario' => $idUsuario,
+            ]);
+        } catch (Throwable $exception) {
+            $logger->error('Servidor creado en Pterodactyl pero no se pudo guardar en la BD', [
+                'user_id' => $idUsuario,
+                'identifier_pterodactyl' => $identifierPterodactyl,
+                'id_pterodactyl' => $idPterodactyl,
+                'error' => $exception->getMessage(),
+            ]);
+            return ['success' => false, 'error' => 'El servidor se creó pero hubo un error al guardarlo'];
+        }
+
+        $logger->info('Servidor creado correctamente', [
+            'user_id' => $idUsuario,
+            'server_id' => $idServidor,
+            'identifier_pterodactyl' => $identifierPterodactyl,
+            'id_pterodactyl' => $idPterodactyl,
+        ]);
+
+        return [
+            'success' => true,
+            'servidor' => [
+                'id' => $idServidor,
+                'identifier' => $identifierPterodactyl,
+                'nombre' => $nombre,
+            ],
+        ];
+    }
+
+    // Usa la metadata guardada en VARIACION_JUEGO. Si todavia no se sincronizo,
+    // la pide a Pterodactyl para no bloquear la creacion.
+    private function resolverMetadataEgg(array $variacion): ?array {
+        $dockerImage = trim((string) ($variacion['docker_image'] ?? ''));
+        $startup = trim((string) ($variacion['startup'] ?? ''));
+        $environment = json_decode((string) ($variacion['environment'] ?? ''), true);
+        $environment = is_array($environment) ? $environment : [];
+
+        if ($dockerImage !== '' && $startup !== '') {
+            return [
+                'docker_image' => $dockerImage,
+                'startup' => $startup,
+                'environment' => $environment,
+            ];
+        }
+
+        return $this->pterodactylApp->obtenerMetadataEgg(
+            (int) $variacion['nest_id'],
+            (int) $variacion['egg_id']
+        );
     }
 
     public function obtenerServidoresPterodactyl(int $idUsuario) {
@@ -20,7 +208,15 @@ class ServicioServidor {
 
         return array_map(function($servidor) use ($bdPorIdentifier) {
             $juegos = $bdPorIdentifier[$servidor['identifier']] ?? [];
-            return array_merge($servidor, $juegos);
+            $datos = array_merge($servidor, $juegos);
+
+            // El estado de instalacion solo lo conoce Pterodactyl (is_installing),
+            // la columna SERVIDOR.estado no se modifica.
+            if (!empty($datos['instalando'])) {
+                $datos['estado'] = 'INSTALANDO';
+            }
+
+            return $datos;
         }, $servidoresPterodactyl);
     }
 
@@ -28,13 +224,72 @@ class ServicioServidor {
         $clientKey = $this->repositorioUsuario->obtenerClientKey($idUsuario);
         $servidor = $this->pterodactylCliente->obtenerServidor($idServidor, $clientKey);
         $juego = $this->repositorioServidor->obtenerJuegoServidor($idUsuario, $servidor['identifier']);
+        $datos = array_merge($servidor, $juego ?? []);
 
-        return array_merge($servidor, $juego ?? []);
+        if (!empty($datos['instalando'])) {
+            $datos['estado'] = 'INSTALANDO';
+        }
+
+        return $datos;
     }
 
     public function obtenerRecursosServidorPterodactyl(int $id, int $idUsuario) {
         $clientKey = $this->repositorioUsuario->obtenerClientKey($idUsuario);
         return $this->pterodactylCliente->obtenerRecursosServidor($id, $clientKey);
+    }
+
+    public function eliminarServidor(int $idUsuario, string $identifierPterodactyl): array {
+        $logger = ServicioLogger::obtenerLogger();
+
+        $registro = $this->repositorioServidor->obtenerJuegoServidor($idUsuario, $identifierPterodactyl);
+
+        if (!$registro) {
+            return ['success' => false, 'error' => 'Servidor no encontrado'];
+        }
+
+        $idPterodactyl = (int) ($registro['id_pterodactyl'] ?? 0);
+
+        if ($idPterodactyl <= 0) {
+            $logger->error('El servidor no tiene id numérico de Pterodactyl guardado', [
+                'user_id' => $idUsuario,
+                'identifier_pterodactyl' => $identifierPterodactyl,
+            ]);
+            return ['success' => false, 'error' => 'No se encontró el servidor en Pterodactyl'];
+        }
+
+        // Primero Pterodactyl: si falla, no se toca la base de datos.
+        if (!$this->pterodactylApp->eliminarServidor($idPterodactyl)) {
+            $logger->error('Error al eliminar el servidor en Pterodactyl', [
+                'user_id' => $idUsuario,
+                'identifier_pterodactyl' => $identifierPterodactyl,
+                'id_pterodactyl' => $idPterodactyl,
+                'http_code' => $this->pterodactylApp->obtenerUltimoCodigoHttp(),
+            ]);
+            return ['success' => false, 'error' => 'No se pudo eliminar el servidor en Pterodactyl'];
+        }
+
+        try {
+            $this->repositorioServidor->borrarServidor($identifierPterodactyl, $idUsuario);
+        } catch (Throwable $exception) {
+            $logger->critical('Servidor eliminado en Pterodactyl pero no en la base de datos', [
+                'user_id' => $idUsuario,
+                'identifier_pterodactyl' => $identifierPterodactyl,
+                'id_pterodactyl' => $idPterodactyl,
+                'error' => $exception->getMessage(),
+            ]);
+            return [
+                'success' => false,
+                'error' => 'El servidor se eliminó de Pterodactyl pero no de la base de datos.',
+            ];
+        }
+
+        $logger->info('Servidor eliminado', [
+            'user_id' => $idUsuario,
+            'identifier_pterodactyl' => $identifierPterodactyl,
+            'id_pterodactyl' => $idPterodactyl,
+        ]);
+
+        return ['success' => true];
     }
 
     public function obtenerDirectorios(string $servidorId, string $path, string $clientKey): array {

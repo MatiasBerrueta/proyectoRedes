@@ -194,7 +194,14 @@ class ServicioJuego {
 
         $settings = $gameConfig['ui']['settings'] ?? [];
 
-        $rutaArchivo = $gameConfig['config']['file'];
+        // Los juegos sin archivo de configuracion propio igual tienen el tab
+        // "Configuracion", pero solo con los ajustes generales (nombre).
+        $rutaArchivo = $gameConfig['config']['file'] ?? null;
+
+        if (empty($rutaArchivo)) {
+            return [];
+        }
+
         $configuraciones = $this->obtenerArchivoContenido($servidorId, $rutaArchivo, $idUsuario);
 
         $parsed = $this->parseProperties($configuraciones);
@@ -219,7 +226,8 @@ class ServicioJuego {
             "running"   => "Activo",
             "starting"  => "Iniciando",
             "stopping"  => "Deteniendo",
-            "offline"   => "Inactivo"
+            "offline"   => "Inactivo",
+            "installing"=> "Instalando"
         ];
         $estado = $servidor['estado'] ?? 'undefined';
 
@@ -248,12 +256,12 @@ class ServicioJuego {
             'jugadores'        => $servidor['cantidadJugadores'] ?? '0',
             'maxJugadores'     => $servidor['maximoNumeroJugadores'] ?? '0',
             'uptime'           => $this->formatearMilisegundos($servidor['upTime'] ?? 0),
-            'usoCpu'           => $servidor['usoCpu'] ?? 'null',
-            'maximoUsoCpu'     => $servidor['maximoUsoCpu'] ?? 'null',
-            'usoRam'           => $servidor['usoRam'] ?? 'null',
-            'maximoUsoRam'     => $servidor['maximoUsoRam'] ?? 'null',
+            'usoCpu'           => $servidor['usoCpu'] ?? 0,
+            'maximoUsoCpu'     => $servidor['maximoUsoCpu'] ?? 0,
+            'usoRam'           => $servidor['usoRam'] ?? 0,
+            'maximoUsoRam'     => $servidor['maximoUsoRam'] ?? 0,
             'logsConsola'      => $logsProcesados,
-            'actividadReciente'=> null
+            'actividadReciente'=> []
         ];
     }
 

@@ -1,12 +1,14 @@
 <?php
 
 class pterodactylAppApi {
+    private int $ultimoCodigoHttp = 0;
+
     public function __construct() {
     }
 
     private function request($endpoint, $data, $metodo) {
         $logger = ServicioLogger::obtenerLogger();
-        
+
         $url = "http://172.17.0.1/api/application" . $endpoint;
         $logger->info('App API Request', [
             'method' => $metodo,
@@ -29,12 +31,16 @@ class pterodactylAppApi {
             }
         } elseif ($metodo === 'GET') {
             curl_setopt($curl, CURLOPT_HTTPGET, true);
+        } elseif ($metodo === 'DELETE') {
+            curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'DELETE');
         }
 
         $response = curl_exec($curl);
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
-        
+
+        $this->ultimoCodigoHttp = (int) $httpCode;
+
         $logger->debug('App API Response', [
             'http_code' => $httpCode,
             'endpoint' => $endpoint
@@ -43,18 +49,43 @@ class pterodactylAppApi {
         return json_decode($response, true);
     }
 
-    public function crearServidor($nombre, $pterodactylIdUsuario, $eggId, $nestId, $limites, $allocationId) {
+    // Obtiene la metadata estatica de un egg (imagen, comando de arranque y
+    // variables por defecto). Se guarda en VARIACION_JUEGO para no consultarla
+    // en cada creacion de servidor.
+    public function obtenerMetadataEgg(int $nestId, int $eggId): ?array {
         $egg = $this->request("/nests/$nestId/eggs/$eggId?include=variables", [], 'GET');
-    
-        $dockerImage = $egg['attributes']['docker_image'];
-        $startup = $egg['attributes']['startup'];
+        $attr = $egg['attributes'] ?? null;
 
-        $environment = [];
-        foreach ($egg['attributes']['relationships']['variables']['data'] as $var) {
-            $attr = $var['attributes'];
-            $environment[$attr['env_variable']] = $attr['default_value'];
+        if (!$attr || !isset($attr['docker_image'], $attr['startup'])) {
+            return null;
         }
 
+        $environment = [];
+        foreach ($attr['relationships']['variables']['data'] ?? [] as $var) {
+            $variable = $var['attributes'] ?? [];
+
+            if (!empty($variable['env_variable'])) {
+                $environment[$variable['env_variable']] = $variable['default_value'] ?? '';
+            }
+        }
+
+        return [
+            'docker_image' => (string) $attr['docker_image'],
+            'startup' => (string) $attr['startup'],
+            'environment' => $environment,
+        ];
+    }
+
+    public function crearServidor(
+        string $nombre,
+        int $idUsuarioPterodactyl,
+        int $eggId,
+        string $dockerImage,
+        string $startup,
+        array $environment,
+        array $limites,
+        int $allocationId
+    ) {
         // name: Nombre del servidor (solo visual)
         // user: ID del usuario en Pterodactyl (propietario del servidor)
         // egg: Tipo de servidor (define instalación y comportamiento, en algunos casos es el juego, en otros el motor)
@@ -100,16 +131,33 @@ class pterodactylAppApi {
             ]
         ];
 
-        return $this->request("servers", $serverData, 'POST');
+        return $this->request("/servers", $serverData, 'POST');
     }
 
-    private function crearClientApiKey(string $pterodactylIdUsuario) {
-        $memo = json_encode([
-            'memo' => 'Generada automaticamente',
-        ]);
-        // return $this->request("/users/$pterodactylIdUsuario/api-keys", $memo, 'POST');
-        $clientKeyGlobal = 'ptlc_aUGNsV1gQyu9o0O2sQQzjY4vCvc0KHrujPNIqfFAu5I';
-        return $clientKeyGlobal;
+    private function crearClientApiKey(int $idNumericoUsuario): ?string {
+        $respuesta = $this->request("/users/$idNumericoUsuario/api-keys", [
+            'description' => 'Generada automaticamente',
+            'allowed_ips' => [],
+        ], 'POST');
+
+        $identifier = $respuesta['attributes']['identifier'] ?? null;
+        $secretToken = $respuesta['meta']['secret_token'] ?? null;
+
+        if (!$identifier || !$secretToken) {
+            ServicioLogger::obtenerLogger()->error('No se pudo generar la client key en Pterodactyl', [
+                'pterodactyl_user_id' => $idNumericoUsuario,
+                'http_code' => $this->ultimoCodigoHttp,
+            ]);
+            return null;
+        }
+
+        // La key que usa el Client API es el identifier seguido del secret token.
+        return $identifier . $secretToken;
+    }
+
+    // Genera una client key real para un usuario ya existente en Pterodactyl.
+    public function crearClientKeyParaUsuario(int $idUsuarioPterodactyl): ?string {
+        return $this->crearClientApiKey($idUsuarioPterodactyl);
     }
 
     // Esta funcion genera un username apartir de email, elimina y limpia simbolos basados en el regex propio de pterodactyl para usernames
@@ -118,7 +166,7 @@ class pterodactylAppApi {
         $base = explode('+', $base)[0];
         $base = preg_replace('/[^a-z0-9_.-]/', '', $base);
         $base = trim($base, '._-');
-     
+
         if (mb_strlen($base) < 3) {
             $base = 'u' . substr(hash('sha256', $email), 0, 6);
         }
@@ -128,7 +176,7 @@ class pterodactylAppApi {
 
     public function crearUsuario(string $email, string $contrasena) {
         $logger = ServicioLogger::obtenerLogger();
-        
+
         $userData = [
             'email' => $email,
             'username' => 'user' . substr(hash('sha256', $email), 0, 6),
@@ -147,16 +195,29 @@ class pterodactylAppApi {
             return null;
         }
 
-        $pterodactylIdUsuario = $usuarioPterodactyl['attributes']['uuid'];
+        $idUsuarioPterodactyl = (int) ($usuarioPterodactyl['attributes']['id'] ?? 0);
+
+        if (!$idUsuarioPterodactyl) {
+            $logger->error('Pterodactyl no devolvió el id numérico del usuario', [
+                'email' => $email
+            ]);
+            return null;
+        }
 
         $logger->info('Usuario creado correctamente', [
             'pterodactyl_user_id' => $idUsuarioPterodactyl
         ]);
-        
-        $clientKey = $this->crearClientApiKey($pterodactylIdUsuario);
 
-        $logger->info('ClientKey generada', [
-            'client_key' => $clientKey
+        $clientKey = $this->crearClientApiKey($idUsuarioPterodactyl);
+
+        if (!$clientKey) {
+            // Sin key el usuario no puede operar: se elimina para no dejar cuentas huérfanas.
+            $this->request("/users/$idUsuarioPterodactyl", [], 'DELETE');
+            return null;
+        }
+
+        $logger->info('Client key generada para el usuario', [
+            'pterodactyl_user_id' => $idUsuarioPterodactyl
         ]);
 
         return [
@@ -167,6 +228,101 @@ class pterodactylAppApi {
 
     public function listarServidores() {
         return $this->request('/servers', [], 'GET');
+    }
+
+    public function obtenerUltimoCodigoHttp(): int {
+        return $this->ultimoCodigoHttp;
+    }
+
+    public function eliminarServidor(int $idServidor): bool {
+        $this->request("/servers/$idServidor", [], 'DELETE');
+
+        return in_array($this->ultimoCodigoHttp, [200, 204], true);
+    }
+
+    // Devuelve todos los nodos con sus atributos, recorriendo la paginacion.
+    public function listarNodos(): array {
+        return $this->listarPaginado('/nodes');
+    }
+
+    // Recorre un endpoint paginado de la Application API y devuelve solo los
+    // atributos de cada recurso.
+    private function listarPaginado(string $endpoint): array {
+        $recursos = [];
+        $pagina = 1;
+
+        do {
+            $separador = str_contains($endpoint, '?') ? '&' : '?';
+            $respuesta = $this->request("{$endpoint}{$separador}per_page=100&page={$pagina}", [], 'GET');
+
+            if (!is_array($respuesta)) {
+                break;
+            }
+
+            foreach ($respuesta['data'] ?? [] as $recurso) {
+                $recursos[] = $recurso['attributes'] ?? $recurso;
+            }
+
+            $paginacion = $respuesta['meta']['pagination'] ?? [];
+            $paginaActual = $paginacion['current_page'] ?? $pagina;
+            $totalPaginas = $paginacion['total_pages'] ?? 1;
+            $pagina++;
+        } while ($paginaActual < $totalPaginas);
+
+        return $recursos;
+    }
+
+    // Recorre los nodos disponibles buscando una allocation (ip:puerto) libre
+    // para asignarsela al servidor que se esta creando. Pide las allocations
+    // pagina por pagina y corta en la primera libre.
+    // Devuelve null si no hay recursos disponibles en ningun nodo.
+    public function obtenerAllocacionLibre() {
+        foreach ($this->listarNodos() as $nodo) {
+            $nodeId = (int) ($nodo['id'] ?? 0);
+
+            if ($nodeId <= 0) {
+                continue;
+            }
+
+            $allocation = $this->obtenerPrimeraAllocacionLibre($nodeId);
+
+            if ($allocation !== null) {
+                return $allocation;
+            }
+        }
+
+        return null;
+    }
+
+    private function obtenerPrimeraAllocacionLibre(int $nodeId): ?array {
+        $pagina = 1;
+
+        do {
+            $respuesta = $this->request("/nodes/$nodeId/allocations?per_page=100&page=$pagina", [], 'GET');
+
+            if (!is_array($respuesta)) {
+                break;
+            }
+
+            foreach ($respuesta['data'] ?? [] as $recurso) {
+                $attr = $recurso['attributes'] ?? $recurso;
+
+                if (empty($attr['assigned'])) {
+                    return [
+                        'id' => $attr['id'],
+                        'ip' => $attr['ip'],
+                        'puerto' => $attr['port'],
+                    ];
+                }
+            }
+
+            $paginacion = $respuesta['meta']['pagination'] ?? [];
+            $paginaActual = (int) ($paginacion['current_page'] ?? $pagina);
+            $totalPaginas = (int) ($paginacion['total_pages'] ?? 1);
+            $pagina++;
+        } while ($paginaActual < $totalPaginas);
+
+        return null;
     }
 
     public function listarNests() {

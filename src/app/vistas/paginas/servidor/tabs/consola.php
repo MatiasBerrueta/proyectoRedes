@@ -113,6 +113,7 @@
         </div>
     </div>
 
+    <?php if (!empty($datosTab['actividadReciente'])): ?>
     <div class="actividades">
         <h2 class="texto-g">Actividad reciente</h2>
         <div class="contenedor-logs">
@@ -135,4 +136,5 @@
             <?php endforeach; ?>
         </div>
     </div>
+    <?php endif; ?>
 </div>

@@ -22,6 +22,16 @@
   gap: 2rem;
 }
 
+.estado-vacio--servidores {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding: 4rem 1.5rem;
+
+  p {
+    max-width: 380px;
+  }
+}
+
 .servidor {
   border: 1px solid var(--color-borde);
   border-radius: 5px;
@@ -98,6 +108,16 @@
         --estado-color-fondo: hsl(40, 60%, 35%, 0.6);
         --estado-color-borde: hsl(40, 76%, 50%);
       }
+
+      &.instalando {
+        --estado-color-texto: hsl(28, 100%, 80%);
+        --estado-color-fondo: hsl(22, 80%, 32%, 0.85);
+        --estado-color-borde: hsl(22, 90%, 52%);
+
+        div {
+          animation: pulso-instalando 1.2s ease-in-out infinite;
+        }
+      }
     }
   }
 
@@ -165,6 +185,29 @@
     border-radius: 1px;
     background-color: var(--color-superficie-2);
     overflow: hidden;
+  }
+}
+
+.servidor--instalando {
+  cursor: not-allowed;
+  opacity: 0.8;
+
+  &:hover {
+    border-color: var(--color-borde);
+
+    .informacion-juego::before {
+      transform: scale(1);
+    }
+  }
+}
+
+@keyframes pulso-instalando {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
   }
 }
 

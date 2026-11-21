@@ -15,6 +15,7 @@ const estadosMap = {
   starting: "Iniciando",
   stopping: "Deteniendo",
   offline: "Inactivo",
+  installing: "Instalando",
 };
 
 let limpiadores = [];
@@ -68,8 +69,9 @@ export function init() {
       logsContenedor.scrollTop = logsContenedor.scrollHeight;
     }),
     suscribir("status", (estado) => {
-      textoEstado.innerText = estadosMap[estado] || "Desconocido";
-      textoEstado.parentElement.classList = `texto-estado texto-estado--${estadosMap[estado].toLowerCase()}`;
+      const estadoFormateado = estadosMap[estado] || "Desconocido";
+      textoEstado.innerText = estadoFormateado;
+      textoEstado.parentElement.classList = `texto-estado texto-estado--${estadoFormateado.toLowerCase()}`;
     }),
     suscribir("stats", (raw) => {
       const stats = JSON.parse(raw);

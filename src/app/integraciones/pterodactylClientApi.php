@@ -65,8 +65,25 @@ class pterodactylClientApi {
 
     public function obtenerRecursosServidor(string $id, string $clientKey) {
         $respuesta = $this->request('/servers/' . $id . '/resources', $clientKey);
+        $datos = json_decode($respuesta, true);
 
-        return json_decode($respuesta, true);
+        // Mientras el servidor se esta instalando wings puede no devolver
+        // recursos todavia. Se usan valores neutros para no romper la vista.
+        if (!is_array($datos) || !isset($datos['attributes'])) {
+            return [
+                'attributes' => [
+                    'current_state' => 'installing',
+                    'resources' => [
+                        'cpu_absolute' => 0,
+                        'memory_bytes' => 0,
+                        'disk_bytes' => 0,
+                        'uptime' => 0,
+                    ],
+                ],
+            ];
+        }
+
+        return $datos;
     }
 
     public function obtenerServidores(string $clientKey) {
@@ -74,20 +91,25 @@ class pterodactylClientApi {
 
         return array_map(function($servidor) use ($clientKey) {
         $recursos = $this->obtenerRecursosServidor($servidor['attributes']['identifier'], $clientKey);
+        $recursosAttr = $recursos['attributes'] ?? [];
+        $resources = $recursosAttr['resources'] ?? [];
+        $limites = $servidor['attributes']['limits'] ?? [];
+
         return [
             'identifier' => $servidor['attributes']['identifier'],
             'nombre' => $servidor['attributes']['name'],
             'ip' => $servidor['attributes']['relationships']['allocations']['data'][0]['attributes']['ip'],
             'puerto' => $servidor['attributes']['relationships']['allocations']['data'][0]['attributes']['port'],
-            'estado' => $recursos['attributes']['current_state'],
+            'estado' => $recursosAttr['current_state'] ?? 'offline',
+            'instalando' => (bool) ($servidor['attributes']['is_installing'] ?? false),
             'numeroJugadores' => 0,
             'maximoNumeroJugadores' => 20,
-            'usoCpu' => $recursos['attributes']['resources']['cpu_absolute'],
-            'maximoUsoCpu' => $servidor['attributes']['limits']['cpu'],
-            'usoRam' => $recursos['attributes']['resources']['memory_bytes'],
-            'maximoUsoRam' => $servidor['attributes']['limits']['memory'],
-            'usoDisco' => $recursos['attributes']['resources']['disk_bytes'],
-            'maximoUsoDisco' => $servidor['attributes']['limits']['disk'],
+            'usoCpu' => $resources['cpu_absolute'] ?? 0,
+            'maximoUsoCpu' => $limites['cpu'] ?? 0,
+            'usoRam' => $resources['memory_bytes'] ?? 0,
+            'maximoUsoRam' => $limites['memory'] ?? 0,
+            'usoDisco' => $resources['disk_bytes'] ?? 0,
+            'maximoUsoDisco' => $limites['disk'] ?? 0,
         ];
     }, $respuesta['data']);
     }
@@ -97,21 +119,26 @@ class pterodactylClientApi {
         $recursos = $this->obtenerRecursosServidor($id, $clientKey);
         $ultimoLog = $this->obtenerLogs($id, $clientKey);
 
+        $recursosAttr = $recursos['attributes'] ?? [];
+        $resources = $recursosAttr['resources'] ?? [];
+        $limites = $servidor['attributes']['limits'] ?? [];
+
         return [
             'identifier' => $servidor['attributes']['identifier'],
             'nombre' => $servidor['attributes']['name'],
             'ip' => $servidor['attributes']['relationships']['allocations']['data'][0]['attributes']['ip'],
             'puerto' => $servidor['attributes']['relationships']['allocations']['data'][0]['attributes']['port'],
-            'estado' => $recursos['attributes']['current_state'],
+            'estado' => $recursosAttr['current_state'] ?? 'offline',
+            'instalando' => (bool) ($servidor['attributes']['is_installing'] ?? false),
             'numeroJugadores' => 0,
             'maximoNumeroJugadores' => 20,
-            'usoCpu' => $recursos['attributes']['resources']['cpu_absolute'],
-            'maximoUsoCpu' => $servidor['attributes']['limits']['cpu'],
-            'usoRam' => $recursos['attributes']['resources']['memory_bytes'],
-            'maximoUsoRam' => $servidor['attributes']['limits']['memory'],
-            'usoDisco' => $recursos['attributes']['resources']['disk_bytes'],
-            'maximoUsoDisco' => $servidor['attributes']['limits']['disk'],
-            'upTime' => $recursos['attributes']['resources']['uptime'],
+            'usoCpu' => $resources['cpu_absolute'] ?? 0,
+            'maximoUsoCpu' => $limites['cpu'] ?? 0,
+            'usoRam' => $resources['memory_bytes'] ?? 0,
+            'maximoUsoRam' => $limites['memory'] ?? 0,
+            'usoDisco' => $resources['disk_bytes'] ?? 0,
+            'maximoUsoDisco' => $limites['disk'] ?? 0,
+            'upTime' => $resources['uptime'] ?? 0,
             'ultimoLog' => $ultimoLog,
         ];
     }

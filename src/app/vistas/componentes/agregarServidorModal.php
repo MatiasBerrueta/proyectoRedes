@@ -1,5 +1,29 @@
+<?php
+$plan = $plan ?? null;
+$juegos = $juegos ?? [];
+
+$juegoInicial = $juegos[0] ?? null;
+$variacionesIniciales = $juegoInicial['variaciones'] ?? [];
+$versionesIniciales = $juegoInicial['versiones'] ?? [];
+$versionInicialSoportada = !empty($variacionesIniciales[0]['version_env_variable'] ?? null);
+$variacionesPorJuego = [];
+$versionesPorJuego = [];
+
+foreach ($juegos as $juego) {
+    $idJuego = (string) $juego['id_juego'];
+    $variacionesPorJuego[$idJuego] = array_map(
+        static fn(array $variacion): array => [
+            'id_variacion' => (int) $variacion['id_variacion'],
+            'nombre_variacion' => $variacion['nombre_variacion'],
+            'version_env_variable' => $variacion['version_env_variable'] ?? null,
+        ],
+        $juego['variaciones']
+    );
+    $versionesPorJuego[$idJuego] = $juego['versiones'] ?? [];
+}
+?>
  <dialog id="crearServidorModal">
-    <form action="">
+    <form action="/servidores/crear" method="POST">
         <div class="form-header">
             <h2 class="texto-xl">Crear servidor</h2>
             <button type="button" class="boton-cerrar" commandfor="crearServidorModal" command="close" aria-label="Cerrar">
@@ -20,22 +44,42 @@
                     ?>
 
                     <div class="input-misma-linea">
-                        <?php
-                        renderizarInput([
-                            'clave' => 'juego',
-                            'etiqueta' => 'Juego',
-                            'tipo' => 'select',
-                            'opciones' => ['Minecraft', 'CS2', 'Terraria', 'Rust'],
-                            'default' => 'Minecraft',
-                        ]);
-                        renderizarInput([
-                            'clave' => 'version',
-                            'etiqueta' => 'Versiones',
-                            'tipo' => 'select',
-                            'opciones' => ['1.21.11', '1.21.1', '1.20', '1.19.1', '1.18'],
-                            'default' => '1.21.11',
-                        ]);
-                        ?>
+                        <div class="form-group">
+                            <label for="juego">Juego</label>
+                            <select name="juego" id="juego" class="form-control">
+                                <?php if (empty($juegos)): ?>
+                                    <option value="">Sin juegos disponibles</option>
+                                <?php else: ?>
+                                    <?php foreach ($juegos as $indice => $juego): ?>
+                                        <option value="<?= (int) $juego['id_juego'] ?>" <?= $indice === 0 ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($juego['nombre']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="variacion">Variante</label>
+                            <select name="variacion" id="variacion" class="form-control">
+                                <?php if (empty($variacionesIniciales)): ?>
+                                    <option value="">Sin variantes disponibles</option>
+                                <?php else: ?>
+                                    <?php foreach ($variacionesIniciales as $indice => $variacion): ?>
+                                        <option value="<?= (int) $variacion['id_variacion'] ?>" <?= $indice === 0 ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($variacion['nombre_variacion']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="form-group" id="version-group" <?= (!$versionInicialSoportada || empty($versionesIniciales)) ? 'hidden' : '' ?>>
+                            <label for="version">Versiones</label>
+                            <select name="version" id="version" class="form-control" <?= (!$versionInicialSoportada || empty($versionesIniciales)) ? 'disabled' : '' ?>>
+                                <?php foreach ($versionesIniciales as $version): ?>
+                                    <option value="<?= htmlspecialchars($version) ?>"><?= htmlspecialchars($version) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                     <?php
                     renderizarInput([
@@ -49,18 +93,21 @@
                 <h3>Plan y rendimiento</h3>
                 <div class="form-seccion">
                     <div class="plan-actual">
-                        <p>Plan activo: <b>Voxel Premium</b></p>
+                        <p>Plan activo: <b><?= htmlspecialchars($plan['nombre'] ?? 'Sin plan') ?></b></p>
                         <div class="caracteristicas-plan">
                             <div class="caracteristica">
                                 <div></div>
-                                <span>8GB RAM</span>
+                                <span><?= (int) ($plan['ram_gb'] ?? 0) ?>GB RAM</span>
                             </div>
                             <div class="caracteristica">
                                 <div></div>
-                                <span>100GB disco</span>
+                                <span><?= (int) ($plan['ram_gb'] ?? 0) * 10 ?>GB disco</span>
                             </div>
                         </div>
                     </div>
+                    <?php if (!$plan): ?>
+                        <p class="descripcion">Necesitás contratar un plan antes de crear un servidor.</p>
+                    <?php endif; ?>
                     <div>
                         <span>Cantidad de jugadores</span>
                         <div class="seccion-rendimiento">
@@ -69,7 +116,7 @@
                                     <button type="button" class="boton-menos">
                                         <?php include PUBLIC_ROOT . 'assets/iconos/minus.svg'; ?>
                                     </button>
-                                    <input type="text" id="jugadores" inputmode="numeric" maxlength="3" value="20" size="2">
+                                    <input type="text" name="jugadores" id="jugadores" inputmode="numeric" maxlength="3" value="<?= (int) ($plan['max_jugadores'] ?? 20) ?>" size="2">
                                     <button type="button" class="boton-mas">
                                         <?php include PUBLIC_ROOT . 'assets/iconos/plus.svg'; ?>
                                     </button>
@@ -138,11 +185,16 @@
             </div>
         </div>
         <div class="form-footer">
-            <p>Rellena los datos para crear el servidor</p>
+            <div>
+                <p>Rellena los datos para crear el servidor</p>
+                <p class="form-error" style="display:none; color:var(--color-rojo-500);"></p>
+            </div>
             <div>
                 <button type="button" class="boton boton--secundario" onclick="crearServidorModal.close()">Cancelar</button>
                 <button type="submit" class="boton boton--primario" disabled>Crear</button>
             </div>
         </div>
     </form>
+    <script type="application/json" id="variacionesJuego"><?= json_encode((object) $variacionesPorJuego, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+    <script type="application/json" id="versionesJuego"><?= json_encode((object) $versionesPorJuego, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 </dialog>

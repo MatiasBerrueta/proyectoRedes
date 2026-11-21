@@ -40,7 +40,7 @@ $repositorioPlan = new RepositorioPlan($database->getConexion());
 $repositorioJuego = new RepositorioJuego($database->getConexion());
 
 $servicioUsuario = new ServicioUsuario($repositorioUsuario, $pterodactylApp);
-$servicioServidor = new ServicioServidor($pterodactylCliente, $repositorioServidor, $repositorioUsuario);
+$servicioServidor = new ServicioServidor($pterodactylCliente, $pterodactylApp, $repositorioServidor, $repositorioUsuario, $repositorioPlan, $repositorioJuego);
 $servicioJuego = new ServicioJuego($repositorioUsuario, $servicioServidor, $pterodactylCliente);
 
 $controladorPagina = new ControladorPagina($repositorioPlan, $repositorioJuego);
@@ -145,6 +145,10 @@ $router->get('/servidores', function() use ($controladorServidor) {
     $controladorServidor->mostrarPanel();
 });
 
+$router->post('/servidores/crear', function() use ($controladorServidor) {
+    $controladorServidor->crearServidor();
+});
+
 $router->get('/servidores/([a-zA-Z0-9]+)', function($idServidor) use ($controladorServidor) {
     $controladorServidor->mostrarServidor($idServidor);
 });
@@ -219,6 +223,10 @@ $router->post('/api/servidores/([a-zA-Z0-9]+)/desinstalarMod', function($idServi
 
 $router->post('/api/servidores/([a-zA-Z0-9]+)/actualizarMod', function($idServidor) use ($controladorServidor) {
     $controladorServidor->actualizarMod($idServidor);
+});
+
+$router->post('/api/servidores/([a-zA-Z0-9]+)/eliminar', function($identifierPterodactyl) use ($controladorServidor) {
+    $controladorServidor->eliminarServidor($identifierPterodactyl);
 });
 
 $router->get('api/servidores/([a-zA-Z0-9]+)/archivos', function($idServidor) use ($controladorJuego) {

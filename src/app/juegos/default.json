@@ -15,6 +15,11 @@
         "type": "pterodactyl"
       },
       {
+        "id": "configuracion",
+        "label": "Configuración",
+        "type": "config"
+      },
+      {
         "id": "archivos",
         "label": "Archivos",
         "type": "directory",

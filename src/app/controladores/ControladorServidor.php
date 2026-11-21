@@ -16,9 +16,73 @@ class ControladorServidor extends Controlador {
         // $url = 'panel/panel' . $rol === 'CLIENTE' ? 'Usuario' : 'Administrador';
         $url = '/paginas/panelUsuario';
 
-        $servidores = $this->servicioServidor->obtenerServidoresPterodactyl($_SESSION['usuario']['id']);
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+        $servidores = $this->servicioServidor->obtenerServidoresPterodactyl($idUsuario);
+        $plan = $this->servicioServidor->obtenerPlanActivoUsuario($idUsuario);
+        $juegos = $this->servicioServidor->obtenerJuegosDisponibles();
 
-        $this->renderizar($url, ['servidores' => $servidores]);
+        $this->renderizar($url, [
+            'servidores' => $servidores,
+            'plan' => $plan,
+            'juegos' => $juegos,
+        ]);
+    }
+
+    public function crearServidor(): void {
+        $this->requiereLogin();
+        $logger = ServicioLogger::obtenerLogger();
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+
+        try {
+            $resultado = $this->servicioServidor->crearServidor($idUsuario, $_POST);
+        } catch (Throwable $exception) {
+            $logger->error('Excepción al crear servidor', [
+                'user_id' => $idUsuario,
+                'error' => $exception->getMessage(),
+            ]);
+
+            $this->responderJson([
+                'success' => false,
+                'error' => 'Ocurrió un error inesperado al crear el servidor.',
+            ], 500);
+            return;
+        }
+
+        if (!($resultado['success'] ?? false)) {
+            $logger->warning('No se pudo crear servidor', [
+                'user_id' => $idUsuario,
+                'error' => $resultado['error'] ?? 'Error desconocido',
+            ]);
+
+            $this->responderJson($resultado, 400);
+            return;
+        }
+
+        $this->responderJson($resultado);
+    }
+
+    public function eliminarServidor(string $identifierPterodactyl): void {
+        $this->requiereLogin();
+        $logger = ServicioLogger::obtenerLogger();
+        $idUsuario = (int) $_SESSION['usuario']['id'];
+
+        try {
+            $resultado = $this->servicioServidor->eliminarServidor($idUsuario, $identifierPterodactyl);
+        } catch (Throwable $exception) {
+            $logger->error('Excepción al eliminar servidor', [
+                'user_id' => $idUsuario,
+                'identifier_pterodactyl' => $identifierPterodactyl,
+                'error' => $exception->getMessage(),
+            ]);
+
+            $this->responderJson([
+                'success' => false,
+                'error' => 'Ocurrió un error inesperado al eliminar el servidor.',
+            ], 500);
+            return;
+        }
+
+        $this->responderJson($resultado, ($resultado['success'] ?? false) ? 200 : 400);
     }
 
     private function resolverTab(string $idServidorPterodactyl, string $tabId, array $params) {
@@ -45,6 +109,7 @@ class ControladorServidor extends Controlador {
                     $archivos,
                     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
                 );
+
             default:
                 return [];
         }
@@ -55,6 +120,10 @@ class ControladorServidor extends Controlador {
         $idUsuario = $_SESSION['usuario']['id'];
 
         $servidor = $this->servicioServidor->obtenerServidorPterodactyl($idServidorPterodactyl, $idUsuario);
+        if (!empty($servidor['instalando'])) {
+            $this->redirigir('/servidores');
+        }
+
         $juego = $servidor['nombre_juego'];
 
         $tabs = $this->servicioJuego->getTabs(strtolower($juego));

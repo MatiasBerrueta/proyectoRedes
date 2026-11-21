@@ -1,5 +1,19 @@
 <?php require_once APP_ROOT . "vistas/componentes/formulario.php"; ?>
 
+<?php
+// Si hay servidores instalandose, el panel se refresca solo para que la
+// tarjeta pase a activa apenas Pterodactyl termine.
+$hayServidoresInstalando = false;
+if (isset($servidores)) {
+    foreach ($servidores as $servidorPanel) {
+        if (!empty($servidorPanel['instalando'])) {
+            $hayServidoresInstalando = true;
+            break;
+        }
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +30,7 @@
     <link rel="stylesheet" href="/css/componentes.css">
     <link rel="stylesheet" href="/css/paginas/panel.css">
     <script src="/js/controladorTemas.js" defer></script>
+    <script src="/js/crearServidor.js" defer></script>
     <title>Usuario</title>
 </head>
 <body class="layout-panel">
@@ -55,13 +70,21 @@
                 <?php require_once APP_ROOT . 'vistas/componentes/agregarServidorModal.php'; ?>
             </div>
             <div class="contenedor-servidores">
-                <?php
-                if(isset($servidores)) {
-                    foreach($servidores as $servidor) {
+                <?php if (empty($servidores)): ?>
+                    <div class="estado-vacio estado-vacio--servidores">
+                        <?php include PUBLIC_ROOT . 'assets/iconos/server.svg'; ?>
+                        <h4>Todavía no tienes servidores</h4>
+                        <p>Creá tu primer servidor y empezá a jugar con tus amigos.</p>
+                        <button class="boton boton--primario" commandfor="crearServidorModal" command="show-modal">
+                            <?php include PUBLIC_ROOT . 'assets/iconos/plus.svg'; ?>
+                            Crear servidor
+                        </button>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($servidores as $servidor) {
                         include APP_ROOT . 'vistas/componentes/componenteServidor.php';
-                    }
-                }
-                ?>
+                    } ?>
+                <?php endif; ?>
             </div>
         </section>
         <script>
@@ -83,6 +106,23 @@
             document.querySelectorAll('.servidor').forEach(inicializarServidor);
 
             const contenedorServidores = document.querySelector('.seccion-servidores');
+
+            <?php if ($hayServidoresInstalando): ?>
+            // Recarga cada 5 s mientras haya servidores instalandose.
+            // Se pospone si el modal de crear servidor esta abierto.
+            const intervaloRecargaInstalacion = 5000;
+
+            function recargarMientrasInstala() {
+                if (document.querySelector('#crearServidorModal[open]')) {
+                    setTimeout(recargarMientrasInstala, intervaloRecargaInstalacion);
+                    return;
+                }
+
+                window.location.reload();
+            }
+
+            setTimeout(recargarMientrasInstala, intervaloRecargaInstalacion);
+            <?php endif; ?>
         </script>
     </main>
 </body>
