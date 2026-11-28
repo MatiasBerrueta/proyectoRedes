@@ -7,19 +7,25 @@ class pterodactylAppApi {
     }
 
     private function request($endpoint, $data, $metodo) {
+        $baseUrl = env('PTERODACTYL_APP_URL');
+        $appApiKey  = env('PTERODACTYL_APP_API_KEY');
+
+        if ($appApiKey === '') {
+            throw new RuntimeException('Falta PTERODACTYL_APP_API_KEY en el .env');
+        }
+
         $logger = ServicioLogger::obtenerLogger();
 
-        $url = "http://172.17.0.1/api/application" . $endpoint;
         $logger->info('App API Request', [
             'method' => $metodo,
             'endpoint' => $endpoint
         ]);
 
-        $curl = curl_init($url);
+        $curl = curl_init("{$baseUrl}/api/application{$endpoint}");
 
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($curl, CURLOPT_HTTPHEADER, [
-            "Authorization: Bearer ptla_uFRtsXT2S1Z3Sb3g5riseURlDxy8xcQGfeQWP0os9K6",
+            "Authorization: Bearer {$appApiKey}",
             "Accept: Application/vnd.pterodactyl.v1+json",
             'Content-Type: application/json'
         ]);

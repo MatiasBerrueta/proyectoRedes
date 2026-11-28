@@ -2,16 +2,17 @@
 
 class pterodactylClientApi {
     private function request(string $endpoint, string $clientKey, string $method = 'GET', $data = null, array $headers = [], string $contentType = 'text/plain') {
+        $baseUrl = env('PTERODACTYL_APP_URL');
+
         $logger = ServicioLogger::obtenerLogger();
 
-        $url = "http://172.17.0.1/api/client" . $endpoint;
         $logger->info('Request iniciado', [
             'method' => $method,
-            'url' => $url,
+            'url' => "{$baseUrl}/api/client{$endpoint}",
             'content_type' => $contentType
         ]);
 
-        $curl = curl_init($url);
+        $curl = curl_init("{$baseUrl}/api/client{$endpoint}");
 
         $defaultHeaders = [
             "Authorization: Bearer $clientKey",

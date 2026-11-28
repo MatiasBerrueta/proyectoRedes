@@ -7,7 +7,7 @@ use Monolog\Formatter\LineFormatter;
 class ServicioLogger {
     private static ?Logger $logger = null;
 
-    public static function init(string $logDir): Logger {
+    public static function init(string $logDir, bool $escribirEnStderr = true): Logger {
         if (self::$logger === null) {
             if (!is_dir($logDir)) {
                 mkdir($logDir, 0755, true);
@@ -19,13 +19,14 @@ class ServicioLogger {
             $formatter = new LineFormatter($format, "Y-m-d H:i:s");
             $handler->setFormatter($formatter);
 
-            
             self::$logger = new Logger('hosting');
             self::$logger->pushHandler($handler);
-            
-            $stderr = new StreamHandler('php://stderr', Logger::DEBUG);
-            $stderr->setFormatter($formatter);
-            self::$logger->pushHandler($stderr);
+
+            if ($escribirEnStderr) {
+                $stderr = new StreamHandler('php://stderr', Logger::DEBUG);
+                $stderr->setFormatter($formatter);
+                self::$logger->pushHandler($stderr);
+            }
 
             self::vincularErroresPHP(self::$logger);
         }
@@ -52,7 +53,7 @@ class ServicioLogger {
             if (!(error_reporting() & $nivel)) return false;
 
             $context = ['file' => $archivo, 'line' => $linea];
-            
+
             if ($nivel === E_USER_ERROR || $nivel === E_RECOVERABLE_ERROR) {
                 $logger->error($mensaje, $context);
             } else {
@@ -74,7 +75,7 @@ class ServicioLogger {
             }
 
             // solo en desarrollo
-            echo '<pre>' . htmlspecialchars((string) $ex) . '</pre>';   
+            echo '<pre>' . htmlspecialchars((string) $ex) . '</pre>';
             // include APP_ROOT . 'vistas/paginas/500.php';
         });
 
