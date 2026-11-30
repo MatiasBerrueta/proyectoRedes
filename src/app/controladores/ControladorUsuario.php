@@ -29,11 +29,16 @@ class ControladorUsuario extends Controlador {
     public function registrarUsuario() {
         $logger = ServicioLogger::obtenerLogger();
 
-        $nombre = $_POST['nombre'];
         $email = $_POST['email'];
         $contrasena = $_POST['contrasena'];
         $confirmarContrasena = $_POST['confirmarContrasena'];
         $pais = $_POST['pais'];
+
+        // se usa parte del email como nombre para agilizar registro
+        $nombre = trim($_POST['nombre'] ?? '');
+        if ($nombre === '') {
+            $nombre = explode('@', $email)[0];
+        }
 
         if (!Validar::mail($email) || !Validar::contrasena($contrasena)) {
             $this->mostrarRegristro();
