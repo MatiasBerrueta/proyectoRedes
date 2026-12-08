@@ -24,7 +24,7 @@ class ServicioServidor {
         $this->repositorioJuego = $repositorioJuego;
     }
 
-    public function obtenerPlanActivoUsuario(int $idUsuario) {
+    public function obtenerPlanActivoUsuario(int $idUsuario): ?ModeloPlan {
         return $this->repositorioPlan->obtenerPlanUsuario($idUsuario);
     }
 
@@ -49,20 +49,18 @@ class ServicioServidor {
             return ['success' => false, 'error' => 'El nombre y el juego son obligatorios'];
         }
 
+        $plan = $this->repositorioPlan->obtenerPlanUsuario($idUsuario);
+
+        if (!$plan) {
+            return ['success' => false, 'error' => 'No tenés un plan contratado activo'];
+        }
+
         $idUsuarioPterodactyl = $this->repositorioUsuario->obtenerIdUsuarioPterodactyl($idUsuario);
 
         if (!$idUsuarioPterodactyl) {
             $logger->error('Usuario sin cuenta de Pterodactyl vinculada', ['user_id' => $idUsuario]);
             return ['success' => false, 'error' => 'Tu usuario no está vinculado a Pterodactyl'];
         }
-
-
-        // Validacion de plan desactivado mientras no se implementa sistema de planes
-        // $plan = $this->repositorioPlan->obtenerPlanUsuario($idUsuario);
-
-        // if (!$plan) {
-        //     return ['success' => false, 'error' => 'No tenés un plan contratado activo'];
-        // }
 
         $variacion = $this->repositorioServidor->obtenerVariacion($idVariacion);
 

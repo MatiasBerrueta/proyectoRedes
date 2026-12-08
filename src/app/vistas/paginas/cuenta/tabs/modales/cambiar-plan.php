@@ -11,41 +11,42 @@
 
     <form class="facturacion-modal__cuerpo" id="facturacion-form-plan" method="dialog">
         <div role="radiogroup" aria-label="Planes disponibles" class="facturacion-opciones">
-            <?php foreach (($planes_disponibles ?? [
-                ['id' => 'fabric-2', 'nombre' => 'Plan Fabric 2 GB', 'desc' => 'Para un grupo chico de amigos.', 'precio' => 'US$ 5,99'],
-                ['id' => 'fabric-4', 'nombre' => 'Plan Fabric 4 GB', 'desc' => 'Para modpacks livianos y más jugadores.', 'precio' => 'US$ 9,99', 'actual' => true],
-                ['id' => 'fabric-8', 'nombre' => 'Plan Fabric 8 GB', 'desc' => 'Para modpacks grandes y comunidades.', 'precio' => 'US$ 17,99'],
-            ]) as $plan): ?>
-                <label class="facturacion-opcion">
-                    <input
-                        type="radio"
-                        name="plan"
-                        value="<?= htmlspecialchars($plan['id'], ENT_QUOTES, 'UTF-8') ?>"
-                        <?= !empty($plan['actual']) ? 'checked' : '' ?>
-                    >
-                    <span class="facturacion-opcion__punto" aria-hidden="true"></span>
-                    <span class="facturacion-opcion__contenido">
-                        <span class="facturacion-opcion__nombre">
-                            <?= htmlspecialchars($plan['nombre'], ENT_QUOTES, 'UTF-8') ?>
-                            <?php if (!empty($plan['actual'])): ?>
-                                <span class="facturacion-badge facturacion-badge--mute">Plan actual</span>
-                            <?php endif; ?>
+            <?php if (empty($planes)): ?>
+                <p class="descripcion">No hay planes disponibles por el momento.</p>
+            <?php else: ?>
+                <?php foreach ($planes as $plan): ?>
+                    <?php $esActual = $suscripcion && $suscripcion->obtenerIdPlan() === $plan->obtenerIdPlan(); ?>
+                    <label class="facturacion-opcion">
+                        <input
+                            type="radio"
+                            name="plan"
+                            value="<?= $plan->obtenerIdPlan() ?>"
+                            <?= $esActual ? 'checked' : '' ?>
+                        >
+                        <span class="facturacion-opcion__punto" aria-hidden="true"></span>
+                        <span class="facturacion-opcion__contenido">
+                            <span class="facturacion-opcion__nombre">
+                                <?= htmlspecialchars($plan->obtenerNombre(), ENT_QUOTES, 'UTF-8') ?>
+                                <?php if ($esActual): ?>
+                                    <span class="facturacion-badge facturacion-badge--mute">Plan actual</span>
+                                <?php endif; ?>
+                            </span>
+                            <span class="facturacion-opcion__desc">
+                                <?= htmlspecialchars($plan->obtenerDescripcion(), ENT_QUOTES, 'UTF-8') ?>
+                            </span>
                         </span>
-                        <span class="facturacion-opcion__desc">
-                            <?= htmlspecialchars($plan['desc'], ENT_QUOTES, 'UTF-8') ?>
+                        <span class="facturacion-opcion__precio">
+                            US$ <?= number_format($plan->obtenerCosto(), 2) ?>
+                            <span class="facturacion-plan__periodo">/ mes</span>
                         </span>
-                    </span>
-                    <span class="facturacion-opcion__precio">
-                        <?= htmlspecialchars($plan['precio'], ENT_QUOTES, 'UTF-8') ?>
-                        <span class="facturacion-plan__periodo">/ mes</span>
-                    </span>
-                </label>
-            <?php endforeach; ?>
+                    </label>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
 
         <p class="facturacion-modal__nota">
             El nuevo precio se aplica desde la próxima renovación
-            (<?= htmlspecialchars($suscripcion['fecha_renovacion'] ?? '01 nov 2026', ENT_QUOTES, 'UTF-8') ?>).
+            (<?= $suscripcion->obtenerFechaFinalizacion() !== null ? date('d/m/Y', strtotime($suscripcion->obtenerFechaFinalizacion())) : 'la fecha de vencimiento' ?>).
         </p>
 
         <div class="facturacion-modal__pie">

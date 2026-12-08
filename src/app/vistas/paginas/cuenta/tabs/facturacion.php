@@ -1,3 +1,8 @@
+<?php
+$suscripcion = $suscripcion ?? null;
+$facturas = $facturas ?? [];
+$metodos_pago = $metodos_pago ?? [];
+?>
 <article>
   <section class="perfil-seccion">
       <div class="perfil-seccion__header">
@@ -11,39 +16,48 @@
                   <div class="facturacion-plan__info">
                       <div class="facturacion-plan__nombre">
                           <span class="facturacion-plan__titulo">
-                              <?= htmlspecialchars($suscripcion['plan_nombre'] ?? 'Plan Fabric 4 GB', ENT_QUOTES, 'UTF-8') ?>
+                              <?= $suscripcion ? htmlspecialchars($suscripcion->obtenerNombre(), ENT_QUOTES, 'UTF-8') : 'Sin plan contratado' ?>
                           </span>
-                          <?php $estado = $suscripcion['estado'] ?? 'activa'; ?>
-                          <?php if ($estado === 'activa'): ?>
+                          <?php if ($suscripcion): ?>
                               <span class="facturacion-badge facturacion-badge--ok">Activa</span>
-                          <?php elseif ($estado === 'pendiente'): ?>
-                              <span class="facturacion-badge facturacion-badge--warn">Pendiente</span>
-                          <?php else: ?>
-                              <span class="facturacion-badge facturacion-badge--mute">Cancelada</span>
                           <?php endif; ?>
                       </div>
                       <p class="descripcion">
-                          <?= htmlspecialchars($suscripcion['plan_desc'] ?? '4 GB de RAM', ENT_QUOTES, 'UTF-8') ?>
+                          <?php if ($suscripcion): ?>
+                              <?= $suscripcion->obtenerRamGb() ?> GB de RAM · Hasta <?= $suscripcion->obtenerMaxJugadores() ?> jugadores
+                          <?php else: ?>
+                              Contratá un plan para empezar a crear servidores.
+                          <?php endif; ?>
                       </p>
                   </div>
                   <div class="facturacion-plan__precio">
-                      <span class="facturacion-plan__monto">
-                          <?= htmlspecialchars($suscripcion['precio'] ?? 'US$ 9,99', ENT_QUOTES, 'UTF-8') ?>
-                          <span class="facturacion-plan__periodo">/ mes</span>
-                      </span>
-                      <p class="descripcion">
-                          <?= htmlspecialchars($suscripcion['proxima_renovacion'] ?? 'Próximo cobro: 01 nov 2026', ENT_QUOTES, 'UTF-8') ?>
-                      </p>
+                      <?php if ($suscripcion): ?>
+                          <span class="facturacion-plan__monto">
+                              US$ <?= number_format($suscripcion->obtenerCosto(), 2) ?>
+                              <span class="facturacion-plan__periodo">/ mes</span>
+                          </span>
+                          <p class="descripcion">
+                              <?php if ($suscripcion->obtenerFechaFinalizacion() !== null): ?>
+                                  Vence el <?= date('d/m/Y', strtotime($suscripcion->obtenerFechaFinalizacion())) ?>
+                              <?php else: ?>
+                                  Duración: <?= $suscripcion->obtenerDuracion() ?> días
+                              <?php endif; ?>
+                          </p>
+                      <?php else: ?>
+                          <a class="boton boton--primario" href="/planes">Ver planes</a>
+                      <?php endif; ?>
                   </div>
               </div>
-              <div class="facturacion-plan__acciones">
-                  <button type="button" class="boton boton--peligro" commandfor="facturacion-modal-cancelar" command="show-modal">
-                      Cancelar suscripción
-                  </button>
-                  <button type="button" class="boton boton--primario" commandfor="facturacion-modal-plan" command="show-modal">
-                      Cambiar de plan
-                  </button>
-              </div>
+              <?php if ($suscripcion): ?>
+                  <div class="facturacion-plan__acciones">
+                      <button type="button" class="boton boton--peligro" commandfor="facturacion-modal-cancelar" command="show-modal">
+                          Cancelar suscripción
+                      </button>
+                      <button type="button" class="boton boton--primario" commandfor="facturacion-modal-plan" command="show-modal">
+                          Cambiar de plan
+                      </button>
+                  </div>
+              <?php endif; ?>
           </div>
       </div>
   </section>
@@ -54,9 +68,7 @@
       </div>
 
       <div class="perfil-bloques">
-          <?php foreach (($metodos_pago ?? [
-              ['marca' => 'Visa', 'terminada' => '4242', 'vencimiento' => '08/28', 'principal' => true],
-          ]) as $tarjeta): ?>
+          <?php foreach ($metodos_pago as $tarjeta): ?>
               <div class="perfil-bloque">
                   <div class="facturacion-tarjeta">
                       <div class="facturacion-tarjeta__icono">
@@ -118,38 +130,38 @@
               <span>Estado</span>
               <span></span>
           </div>
-          <?php foreach (($facturas ?? [
-              ['fecha' => '01 oct 2026', 'concepto' => 'Plan Fabric 4 GB · octubre', 'importe' => 'US$ 9,99', 'estado' => 'Pagada'],
-              ['fecha' => '01 sep 2026', 'concepto' => 'Plan Fabric 4 GB · septiembre', 'importe' => 'US$ 9,99', 'estado' => 'Pagada'],
-              ['fecha' => '01 ago 2026', 'concepto' => 'Plan Fabric 4 GB · agosto', 'importe' => 'US$ 9,99', 'estado' => 'Pagada'],
-              ['fecha' => '17 jul 2026', 'concepto' => 'Espacio extra de backups', 'importe' => 'US$ 2,00', 'estado' => 'Pagada'],
-          ]) as $factura): ?>
-              <div class="facturacion-fila perfil-bloque">
-                  <span class="facturacion-fila__fecha">
-                      <?= htmlspecialchars($factura['fecha'], ENT_QUOTES, 'UTF-8') ?>
-                  </span>
-                  <span class="facturacion-fila__concepto">
-                      <?= htmlspecialchars($factura['concepto'], ENT_QUOTES, 'UTF-8') ?>
-                  </span>
-                  <span class="facturacion-fila__importe">
-                      <?= htmlspecialchars($factura['importe'], ENT_QUOTES, 'UTF-8') ?>
-                  </span>
-                  <span>
-                      <?php if ($factura['estado'] === 'Pagada'): ?>
-                          <span class="facturacion-badge facturacion-badge--ok">Pagada</span>
-                      <?php elseif ($factura['estado'] === 'Pendiente'): ?>
-                          <span class="facturacion-badge facturacion-badge--warn">Pendiente</span>
-                      <?php else: ?>
-                          <span class="facturacion-badge facturacion-badge--mute">
-                              <?= htmlspecialchars($factura['estado'], ENT_QUOTES, 'UTF-8') ?>
-                          </span>
-                      <?php endif; ?>
-                  </span>
-                  <button type="button" class="facturacion-descargar" aria-label="Descargar factura del <?= htmlspecialchars($factura['fecha'], ENT_QUOTES, 'UTF-8') ?>">
-                      <?php include PUBLIC_ROOT . "assets/iconos/download.svg" ?>
-                  </button>
-              </div>
-          <?php endforeach; ?>
+          <?php if (empty($facturas)): ?>
+              <p class="descripcion">Todavía no tenés facturas.</p>
+          <?php else: ?>
+              <?php foreach ($facturas as $factura): ?>
+                  <?php $fechaPago = date('d/m/Y', strtotime($factura['fecha_pago'])); ?>
+                  <div class="facturacion-fila perfil-bloque">
+                      <span class="facturacion-fila__fecha">
+                          <?= htmlspecialchars($fechaPago, ENT_QUOTES, 'UTF-8') ?>
+                      </span>
+                      <span class="facturacion-fila__concepto">
+                          <?= htmlspecialchars('Plan contratado · ' . $factura['metodo'], ENT_QUOTES, 'UTF-8') ?>
+                      </span>
+                      <span class="facturacion-fila__importe">
+                          <?= htmlspecialchars('US$ ' . number_format((float) $factura['monto'], 2), ENT_QUOTES, 'UTF-8') ?>
+                      </span>
+                      <span>
+                          <?php if ($factura['estado'] === 'CONFIRMADO'): ?>
+                              <span class="facturacion-badge facturacion-badge--ok">Pagada</span>
+                          <?php elseif ($factura['estado'] === 'PENDIENTE'): ?>
+                              <span class="facturacion-badge facturacion-badge--warn">Pendiente</span>
+                          <?php else: ?>
+                              <span class="facturacion-badge facturacion-badge--mute">
+                                  <?= htmlspecialchars($factura['estado'], ENT_QUOTES, 'UTF-8') ?>
+                              </span>
+                          <?php endif; ?>
+                      </span>
+                      <button type="button" class="facturacion-descargar" aria-label="Descargar factura del <?= htmlspecialchars($fechaPago, ENT_QUOTES, 'UTF-8') ?>">
+                          <?php include PUBLIC_ROOT . "assets/iconos/download.svg" ?>
+                      </button>
+                  </div>
+              <?php endforeach; ?>
+          <?php endif; ?>
       </div>
   </section>
 </article>

@@ -12,15 +12,31 @@ class ControladorPagina extends Controlador {
 
     public function mostrarPrincipal() {
         $planes = $this->repositorioPlan->obtenerPlanes();
+        $planActual = $this->obtenerPlanActual();
 
-        $this->renderizar('paginas/principal', ['planes' => $planes]);
+        $this->renderizar('paginas/principal', [
+            'planes' => $planes,
+            'planActual' => $planActual
+        ]);
         // $this->renderizar('paginas/principal');
     }
 
     public function mostrarPlanes() {
         $planes = $this->repositorioPlan->obtenerPlanes();
+        $planActual = $this->obtenerPlanActual();
 
-        $this->renderizar('paginas/planes', ['planes' => $planes]);
+        $this->renderizar('paginas/planes', [
+            'planes' => $planes,
+            'planActual' => $planActual
+        ]);
+    }
+
+    private function obtenerPlanActual(): ?ModeloPlan {
+        if (!isset($_SESSION['usuario']['id'])) {
+            return null;
+        }
+
+        return $this->repositorioPlan->obtenerPlanUsuario($_SESSION['usuario']['id']);
     }
 
     public function mostrarJuegos() {

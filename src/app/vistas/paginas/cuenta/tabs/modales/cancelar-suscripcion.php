@@ -11,11 +11,9 @@
 
     <form class="facturacion-modal__cuerpo" id="facturacion-form-cancelar" method="dialog">
         <ul class="facturacion-consecuencias">
-            <li>Tu servidor sigue activo hasta el
-                <?= htmlspecialchars($suscripcion['fecha_renovacion'] ?? '01 nov 2026', ENT_QUOTES, 'UTF-8') ?>.
-            </li>
-            <li>No se te cobra la próxima renovación.</li>
-            <li>Después de esa fecha el servidor se suspende. Tus mundos y backups se conservan 30 días.</li>
+            <li>Tu plan se cancela ahora y no se te cobra la próxima renovación.</li>
+            <li>Tus servidores actuales siguen funcionando.</li>
+            <li>No vas a poder crear servidores nuevos hasta contratar otro plan.</li>
         </ul>
 
         <div class="perfil-campo">

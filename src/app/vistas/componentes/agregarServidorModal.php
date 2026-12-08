@@ -22,6 +22,8 @@ foreach ($juegos as $juego) {
     $versionesPorJuego[$idJuego] = $juego['versiones'] ?? [];
 }
 ?>
+
+
  <dialog id="crearServidorModal">
     <form action="/servidores/crear" method="POST">
         <div class="form-header">
@@ -93,20 +95,20 @@ foreach ($juegos as $juego) {
                 <h3>Plan y rendimiento</h3>
                 <div class="form-seccion">
                     <div class="plan-actual">
-                        <p>Plan activo: <b><?= htmlspecialchars($plan['nombre'] ?? 'Sin plan') ?></b></p>
+                        <p>Plan activo: <b><?= htmlspecialchars($plan?->obtenerNombre() ?? 'Sin plan') ?></b></p>
                         <div class="caracteristicas-plan">
                             <div class="caracteristica">
                                 <div></div>
-                                <span><?= (int) ($plan['ram_gb'] ?? 0) ?>GB RAM</span>
+                                <span><?= $plan?->obtenerRamGb() ?? 0 ?>GB RAM</span>
                             </div>
                             <div class="caracteristica">
                                 <div></div>
-                                <span><?= (int) ($plan['ram_gb'] ?? 0) * 10 ?>GB disco</span>
+                                <span><?= ($plan?->obtenerRamGb() ?? 0) * 10 ?>GB disco</span>
                             </div>
                         </div>
                     </div>
                     <?php if (!$plan): ?>
-                        <p class="descripcion">Necesitás contratar un plan antes de crear un servidor.</p>
+                        <p class="descripcion">Necesitás <a href="/planes">contratar un plan</a> antes de crear un servidor.</p>
                     <?php endif; ?>
                     <div>
                         <span>Cantidad de jugadores</span>
@@ -116,7 +118,7 @@ foreach ($juegos as $juego) {
                                     <button type="button" class="boton-menos">
                                         <?php include PUBLIC_ROOT . 'assets/iconos/minus.svg'; ?>
                                     </button>
-                                    <input type="text" name="jugadores" id="jugadores" inputmode="numeric" maxlength="3" value="<?= (int) ($plan['max_jugadores'] ?? 20) ?>" size="2">
+                                    <input type="text" name="jugadores" id="jugadores" inputmode="numeric" maxlength="3" value="<?= $plan?->obtenerMaxJugadores() ?? 20 ?>" size="2">
                                     <button type="button" class="boton-mas">
                                         <?php include PUBLIC_ROOT . 'assets/iconos/plus.svg'; ?>
                                     </button>

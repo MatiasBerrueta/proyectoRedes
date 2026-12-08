@@ -21,6 +21,7 @@ require_once APP_ROOT . 'controladores/ControladorServidor.php';
 require_once APP_ROOT . 'controladores/ControladorJuego.php';
 
 require_once APP_ROOT . 'modelos/ModeloUsuario.php';
+require_once APP_ROOT . 'modelos/ModeloPlan.php';
 
 require_once APP_ROOT . 'utils/Formeatear.php';
 
@@ -39,7 +40,7 @@ $repositorioServidor = new RepositorioServidor($database->getConexion());
 $repositorioPlan = new RepositorioPlan($database->getConexion());
 $repositorioJuego = new RepositorioJuego($database->getConexion());
 
-$servicioUsuario = new ServicioUsuario($repositorioUsuario, $pterodactylApp);
+$servicioUsuario = new ServicioUsuario($repositorioUsuario, $pterodactylApp, $repositorioPlan);
 $servicioServidor = new ServicioServidor($pterodactylCliente, $pterodactylApp, $repositorioServidor, $repositorioUsuario, $repositorioPlan, $repositorioJuego);
 $servicioJuego = new ServicioJuego($repositorioUsuario, $servicioServidor, $pterodactylCliente);
 
@@ -116,6 +117,10 @@ $router->get('/planes', function() use ($controladorPagina) {
     $controladorPagina->mostrarPlanes();
 });
 
+$router->post('/planes/comprar', function() use ($controladorUsuario) {
+    $controladorUsuario->comprarPlan();
+});
+
 $router->get('/juegos', function() use ($controladorPagina) {
     $controladorPagina->mostrarJuegos();
 });
@@ -168,6 +173,10 @@ $router->get('/cuenta', function() use ($controladorUsuario) {
 
 $router->get('/cuenta/([a-zA-Z]+)', function($tab) use ($controladorUsuario) {
     $controladorUsuario->mostrarCuenta($tab);
+});
+
+$router->post('/cuenta/cancelar-plan', function() use ($controladorUsuario) {
+    $controladorUsuario->cancelarPlan();
 });
 
 // Panel de administración

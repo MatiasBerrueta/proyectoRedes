@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="/css/componentes.css">
     <link rel="stylesheet" href="/css/paginas/cuenta.css">
     <script src="/js/controladorTemas.js" defer></script>
+    <?php if ($tabActual === 'facturacion'): ?>
+        <script src="/js/cancelarPlan.js" defer></script>
+    <?php endif; ?>
     <title>Perfil</title>
 </head>
 <body>

@@ -138,10 +138,76 @@ class ControladorUsuario extends Controlador {
 
         $datos['usuario'] = $usuario;
 
+        $suscripcion = null;
+        $facturas = [];
+        $planes = [];
+
+        if ($tabActual === 'facturacion') {
+            $suscripcion = $this->servicioUsuario->obtenerPlanActivo($idUsuario);
+            $facturas = $this->servicioUsuario->obtenerPagosUsuario($idUsuario);
+            $planes = $this->servicioUsuario->obtenerPlanes();
+        }
+
         $this->renderizar('paginas/cuenta/cuenta', [
           'tabActual' => $tabActual,
-          'datos' => $datos
+          'datos' => $datos,
+          'suscripcion' => $suscripcion,
+          'facturas' => $facturas,
+          'planes' => $planes
         ]);
+    }
+
+    public function comprarPlan(): void {
+        header('Content-Type: application/json');
+
+        if (!isset($_SESSION['usuario'])) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Iniciá sesión para contratar un plan.'
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $idPlan = $_POST['id_plan'] ?? 0;
+
+        if ($idPlan <= 0) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'error' => 'El plan seleccionado no es válido.'
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $periodo = $_POST['periodo'] ?? 'mensual';
+
+        $resultado = $this->servicioUsuario->asignarPlan(
+            $_SESSION['usuario']['id'],
+            $idPlan,
+            $periodo
+        );
+
+        http_response_code(($resultado['success'] ?? false) ? 200 : 400);
+        echo json_encode($resultado, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function cancelarPlan(): void {
+        header('Content-Type: application/json');
+
+        if (!isset($_SESSION['usuario'])) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Iniciá sesión para cancelar el plan.'
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $resultado = $this->servicioUsuario->cancelarPlan((int) $_SESSION['usuario']['id']);
+
+        http_response_code(($resultado['success'] ?? false) ? 200 : 400);
+        echo json_encode($resultado, JSON_UNESCAPED_UNICODE);
     }
 
     public function actualizarPerfil() {

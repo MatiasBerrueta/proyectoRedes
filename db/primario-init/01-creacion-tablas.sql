@@ -15,22 +15,23 @@ id_usuario_pterodactyl INT
 
 CREATE TABLE PLAN (
 id_plan INT PRIMARY KEY AUTO_INCREMENT,
+id_contrato INT,
 nombre VARCHAR(1000),
 descripcion TEXT,
 costo DECIMAL(10,2),
 max_jugadores INT,
 duracion INT,
-id_contrato INT,
 ram_gb INT,
 prioridad ENUM('BAJA', 'MEDIA', 'ALTA'),
 soporte_24_7 BOOLEAN,
-tag ENUM('MAS_VENDIDO', 'MEJOR_PRECIO', 'RECOMENDADO', 'NINGUNO')
+tag ENUM('MAS_VENDIDO', 'MEJOR_PRECIO', 'RECOMENDADO')
 );
 
 CREATE TABLE ASIGNA (
 id_usuario INT,
 id_plan INT,
 fecha_contratacion DATE,
+fecha_finalizacion DATE,
 PRIMARY KEY(id_usuario, id_plan),
 FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario),
 FOREIGN KEY (id_plan) REFERENCES PLAN(id_plan)

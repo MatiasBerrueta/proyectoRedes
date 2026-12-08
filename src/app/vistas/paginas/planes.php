@@ -15,28 +15,22 @@
     <link rel="stylesheet" href="/css/paginas/planes.css">
     <script src="/js/controladorTemas.js" defer></script>
     <script src="/js/planes.js" defer></script>
+    <script src="/js/comprarPlan.js" defer></script>
     <title>Planes y Precios - Voxel Hosting</title>
 </head>
 <body class="layout-planes">
     <?php include_once APP_ROOT . 'vistas/componentes/header.php'; ?>
     <main>
-        <!-- Hero Banner -->
-        <section class="hero-planes">
+        <section class="hero-pagina">
             <h1>Elegí el plan para tu servidor</h1>
-            <p class="hero-planes__subtexto">
-                Elegí uno de los planes listos, armá el tuyo o dejá que te ayudemos a decidir. Podés cambiar de plan cuando quieras.
-            </p>
         </section>
-
-         <!-- Planes Preconfigurados -->
         <section class="planes-preconfigurados">
             <div class="planes-preconfigurados__header">
                 <div class="segmento">
-                    <button type="button" class="segmento__item segmento__item--activo">Pago Mensual</button>
-                    <button type="button" class="segmento__item">Pago Anual <span class="planes-preconfigurados__descuento">-20% OFF</span></button>
+                    <button type="button" class="segmento__item segmento__item--activo" data-periodo="mensual">Pago Mensual</button>
+                    <button type="button" class="segmento__item" data-periodo="anual">Pago Anual <span class="planes-preconfigurados__descuento">-% OFF</span></button>
                 </div>
             </div>
-
             <div class="contenedor-planes">
                 <?php if (empty($planes)): ?>
                     <p>No hay planes disponibles por el momento.</p>
@@ -47,10 +41,8 @@
                 <?php endif; ?>
             </div>
         </section>
-
-        <!-- Tabla Comparativa -->
         <section class="tabla-comparativa">
-            <div class="tabla-comparativa__header">
+            <div class="seccion-pagina__header">
                 <h2>Compará los planes</h2>
                 <p>Todo lo que incluye cada plan, lado a lado.</p>
             </div>
@@ -60,7 +52,7 @@
                       <tr>
                           <th>Característica / Plan</th>
                           <?php foreach ($planes as $plan): ?>
-                              <th<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>><?= htmlspecialchars($plan['nombre']) ?></th>
+                              <th<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>><?= htmlspecialchars($plan->obtenerNombre()) ?></th>
                           <?php endforeach; ?>
                       </tr>
                   </thead>
@@ -68,45 +60,43 @@
                       <tr>
                           <td>Memoria RAM DDR5</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>><?= (int)$plan['ram_gb'] ?> GB</td>
+                              <td<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>><?= $plan->obtenerRamGb() ?> GB</td>
                           <?php endforeach; ?>
                       </tr>
                       <tr>
-                          <td>Precio Mensual</td>
+                          <td data-etiqueta-precio>Precio Mensual</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>>$<?= number_format((float)$plan['costo'], 2) ?></td>
+                              <td data-precio-mensual="<?= $plan->obtenerCosto() ?>"<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>>$<?= number_format($plan->obtenerCosto(), 2) ?></td>
                           <?php endforeach; ?>
                       </tr>
                       <tr>
                           <td>Jugadores Máximos</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>><?= (int)$plan['max_jugadores'] ?></td>
+                              <td<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>><?= $plan->obtenerMaxJugadores() ?></td>
                           <?php endforeach; ?>
                       </tr>
                       <tr>
                           <td>Soporte 24/7</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>><?= $plan['soporte_24_7'] ? 'Sí' : 'No' ?></td>
+                              <td<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>><?= $plan->obtenerSoporte247() ? 'Sí' : 'No' ?></td>
                           <?php endforeach; ?>
                       </tr>
                       <tr>
                           <td>Protección DDoS</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>>3.2 Tbps Standard</td>
+                              <td<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>>3.2 Tbps Standard</td>
                           <?php endforeach; ?>
                       </tr>
                       <tr>
                           <td>Acceso Completo FTP / SFTP</td>
                           <?php foreach ($planes as $plan): ?>
-                              <td<?= $plan['tag'] === 'MAS_VENDIDO' ? ' class="destacado"' : '' ?>>Sí</td>
+                              <td<?= $plan->obtenerTag() === TagPlan::MAS_VENDIDO ? ' class="destacado"' : '' ?>>Sí</td>
                           <?php endforeach; ?>
                       </tr>
                   </tbody>
               </table>
             </div>
         </section>
-
-        <!-- Selector de ayuda -->
         <section class="selector-planes" aria-labelledby="selector-planes-titulo">
             <div class="selector-planes__header">
                 <h2 id="selector-planes-titulo">¿No sabés qué elegir?</h2>
@@ -141,8 +131,6 @@
                 </button>
             </div>
         </section>
-
-        <!-- Asistente de Planes -->
         <section class="asistente-planes seccion-desplegable" id="asistente-planes" hidden>
             <div class="asistente-planes__header">
                 <div class="asistente-planes__icono" aria-hidden="true">
@@ -252,7 +240,6 @@
             </div>
         </section>
 
-        <!-- Configurador Personalizado -->
         <section class="configurador-planes seccion-desplegable" id="plan-personalizado" hidden>
             <div class="configurador-planes__header">
                 <div class="configurador-planes__titulo">
@@ -270,7 +257,6 @@
 
             <div class="configurador-planes__grid">
                 <div class="configurador-planes__controles">
-                    <!-- RAM Slider -->
                     <div class="configurador-planes__control">
                         <div class="configurador-planes__control-header">
                             <label for="configurador-ram">
@@ -287,7 +273,6 @@
                         </div>
                     </div>
 
-                    <!-- CPU Cores Slider -->
                     <div class="configurador-planes__control">
                         <div class="configurador-planes__control-header">
                             <label for="configurador-cpu">
@@ -304,7 +289,6 @@
                         </div>
                     </div>
 
-                    <!-- NVMe Storage Slider -->
                     <div class="configurador-planes__control">
                         <div class="configurador-planes__control-header">
                             <label for="configurador-almacenamiento">
@@ -321,7 +305,6 @@
                         </div>
                     </div>
 
-                    <!-- Extras -->
                     <div class="configurador-planes__extras">
                         <label class="configurador-planes__extra">
                             <span class="configurador-planes__extra-info">
@@ -351,7 +334,6 @@
                     </div>
                 </div>
 
-                <!-- Resumen de Facturación -->
                 <div class="configurador-planes__resumen">
                     <div class="configurador-planes__resumen-header">
                         <h3>Desglose de facturación</h3>

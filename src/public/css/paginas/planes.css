@@ -12,32 +12,6 @@
   }
 }
 
-/* Hero Banner */
-.hero-planes {
-  text-align: center;
-  margin-bottom: 3rem;
-
-  h1 {
-    font-size: var(--texto-3xl);
-    color: var(--color-texto);
-    margin-top: 1rem;
-    margin-bottom: 0.5rem;
-    line-height: 1.2;
-  }
-
-  .hero-planes__subtexto {
-    color: var(--color-texto-secundario);
-    font-size: var(--texto-g);
-    max-width: 800px;
-    margin: 0 auto;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Caja de icono compartida
-   Base común de todos los iconos cuadrados de la página. Cada bloque solo
-   declara tamaño y, si aplica, variante de color.
-   -------------------------------------------------------------------------- */
 .selector-planes__icono,
 .asistente-planes__icono,
 .configurador-planes__icono,
@@ -66,7 +40,6 @@
   height: 20px;
 }
 
-/* Selector de ayuda */
 .selector-planes {
   margin-top: 3rem;
   margin-bottom: 3rem;
@@ -159,7 +132,6 @@
   }
 }
 
-/* Secciones desplegables */
 .seccion-desplegable {
   scroll-margin-top: 6rem;
 
@@ -190,7 +162,6 @@
   }
 }
 
-/* Formularios de planes: asistente y configurador */
 .asistente-planes,
 .configurador-planes {
   background-color: var(--color-superficie);
@@ -200,7 +171,6 @@
   margin-bottom: 3rem;
 }
 
-/* Encabezados */
 .asistente-planes__header,
 .configurador-planes__header {
   display: flex;
@@ -253,7 +223,6 @@
   gap: 1rem;
 }
 
-/* Campos compartidos */
 .asistente-planes__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -270,7 +239,6 @@
   border-radius: 5px;
 }
 
-/* Campos del asistente */
 .asistente-planes__campo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -302,8 +270,6 @@
   }
 }
 
-/* El aspecto base de select ya está en componentes.css:
-   aquí solo van los ajustes de layout y el anillo de foco. */
 .asistente-planes select {
   width: 100%;
   min-width: 0;
@@ -319,7 +285,6 @@
   }
 }
 
-/* El rango base ya está en componentes.css. */
 .asistente-planes input[type="range"],
 .configurador-planes input[type="range"] {
   height: 1.25rem;
@@ -338,7 +303,6 @@
   color: var(--color-texto-secundario);
 }
 
-/* Tarjeta informativa del asistente */
 .asistente-planes__info-box {
   display: flex;
   align-items: center;
@@ -380,7 +344,6 @@
   }
 }
 
-/* Resultado del asistente */
 .asistente-planes__resultado {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -453,7 +416,6 @@
   }
 }
 
-/* Configurador personalizado */
 .configurador-planes__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
@@ -581,7 +543,6 @@
   }
 }
 
-/* Resumen de facturación */
 .configurador-planes__resumen {
   position: sticky;
   top: 6rem;
@@ -658,7 +619,6 @@
   }
 }
 
-/* Responsive */
 @media (max-width: 1100px) {
   .asistente-planes__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -708,9 +668,8 @@
   }
 }
 
-/* Planes preconfigurados */
 .planes-preconfigurados {
-  margin-bottom: 5rem;
+  margin-bottom: 3rem;
 
   .planes-preconfigurados__header {
     display: flex;
@@ -722,10 +681,21 @@
 
     .segmento {
       padding: 0.5rem;
+      display: flex;
+      column-gap: 0.25rem;
+    }
+
+    .segmento__item {
+      position: relative;
     }
 
     .segmento__item:hover {
       background-color: var(--color-superficie-hover);
+    }
+
+    .segmento__item--activo {
+      background-color: var(--color-superficie-hover);
+      color: var(--color-texto);
     }
 
     h2 {
@@ -739,31 +709,21 @@
   }
 
   .planes-preconfigurados__descuento {
-    background-color: var(--color-verde-500);
-    color: var(--color-blanco);
+    position: absolute;
+    top: -50%;
+    right: 25%;
+    background-color: var(--color-verde-400);
+    color: var(--color-negro);
     font-size: 9px;
     padding: 0.15rem 0.35rem;
-    border-radius: 99px;
+    border-radius: 3px;
     margin-left: 0.25rem;
   }
 }
 
-/* Tabla comparativa */
 .tabla-comparativa {
   overflow-x: auto;
-
-  .tabla-comparativa__header {
-    margin-bottom: 1.5rem;
-
-    h2 {
-      font-size: var(--texto-2xl);
-      color: var(--color-texto);
-    }
-
-    p {
-      font-size: var(--texto-g);
-    }
-  }
+  margin-bottom: 3rem;
 
   .tabla-contenedor {
     background-color: var(--color-superficie);
@@ -826,7 +786,6 @@
   }
 }
 
-/* Controles nativos en tema oscuro */
 .tema-oscuro .asistente-planes select,
 .tema-oscuro .asistente-planes input[type="range"],
 .tema-oscuro .configurador-planes input[type="range"] {

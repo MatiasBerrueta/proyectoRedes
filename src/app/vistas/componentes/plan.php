@@ -1,13 +1,14 @@
 <?php
 if (!isset($plan)) return;
 
-// Badge del plan más vendido
 $badges = [
     'MAS_VENDIDO' => 'Más Vendido',
 ];
-$tagActual = $plan['tag'] ?? 'NINGUNO';
+$planActual = $planActual ?? null;
+$tagActual = $plan->obtenerTag()?->value ?? 'NINGUNO';
 $conBadge = isset($badges[$tagActual]);
 $destacado = $tagActual === 'MAS_VENDIDO';
+$esPlanActual = $planActual && $planActual->obtenerIdPlan() === $plan->obtenerIdPlan();
 ?>
 
 <div class="plan<?= $conBadge ? ' plan--badge' : '' ?>">
@@ -18,58 +19,54 @@ $destacado = $tagActual === 'MAS_VENDIDO';
 
     <div class="flex-align-items flex--space-between">
         <div>
-          <span class="plan-titulo"><?= htmlspecialchars($plan['nombre'] ?? '') ?></span>
-          <?php if (!empty($plan['descripcion'])): ?>
+          <span class="plan-titulo"><?= htmlspecialchars($plan->obtenerNombre()) ?></span>
+          <?php if ($plan->obtenerDescripcion() !== ''): ?>
               <p class="plan-descripcion">
-                  <?= htmlspecialchars($plan['descripcion']) ?>
+                  <?= htmlspecialchars($plan->obtenerDescripcion()) ?>
               </p>
           <?php endif; ?>
         </div>
         <?php
-            $iconoId = $plan['id_plan'] ?? 1;
-            $iconoPath = PUBLIC_ROOT . 'assets/iconos/plan' . $iconoId . '.svg';
+            $iconoPath = PUBLIC_ROOT . 'assets/iconos/plan' . $plan->obtenerIdPlan() . '.svg';
             if (file_exists($iconoPath)) {
                 include $iconoPath;
             }
         ?>
     </div>
-    <span class="plan-precio texto-g">
-        <b>$<span class="texto-3xl texto-principal"><?= number_format($plan['costo'] ?? 0, 2) ?></span></b> usd / mes
+    <span class="plan-precio texto-g" data-precio-mensual="<?= $plan->obtenerCosto() ?>">
+        <b>$<span class="texto-3xl texto-principal plan-precio__valor"><?= number_format($plan->obtenerCosto(), 2) ?></span></b>
+        <span class="plan-precio__periodo">usd / mes</span>
     </span>
     <div class="separador"></div>
     <ul>
         <!-- Memoria RAM -->
-        <?php if (isset($plan['ram_gb'])): ?>
-            <li>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
-                <p>
-                  <b><?= htmlspecialchars($plan['ram_gb']) ?> GB</b> RAM dedicada
-                </p>
-            </li>
-        <?php endif; ?>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+            <p>
+              <b><?= $plan->obtenerRamGb() ?> GB</b> RAM dedicada
+            </p>
+        </li>
 
         <!-- Máximo de Jugadores -->
-        <?php if (isset($plan['max_jugadores'])): ?>
-            <li>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
-                <p>
-                  Hasta <b><?= htmlspecialchars($plan['max_jugadores']) ?></b> jugadores
-                </p>
-            </li>
-        <?php endif; ?>
+        <li>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+            <p>
+              Hasta <b><?= $plan->obtenerMaxJugadores() ?></b> jugadores
+            </p>
+        </li>
 
-        <!-- Prioridad de Recursos (CPU/E/S) -->
-        <?php if (!empty($plan['prioridad'])): ?>
+        <!-- Prioridad de Recursos -->
+        <?php if ($plan->obtenerPrioridad() !== null): ?>
             <li>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
                 <p>
-                  Prioridad de CPU: <b><?= ucfirst(strtolower($plan['prioridad'])) ?></b>
+                  Prioridad de CPU: <b><?= ucfirst(strtolower($plan->obtenerPrioridad()->value)) ?></b>
                 </p>
             </li>
         <?php endif; ?>
 
         <!-- Soporte 24/7 -->
-        <?php if (!empty($plan['soporte_24_7'])): ?>
+        <?php if ($plan->obtenerSoporte247()): ?>
             <li>
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icon-tabler-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
               <p>
@@ -79,5 +76,14 @@ $destacado = $tagActual === 'MAS_VENDIDO';
         <?php endif; ?>
     </ul>
 
-    <button class="boton <?= $destacado ? ' boton--primario' : '' ?>">Elegir plan</button>
+    <?php if ($esPlanActual): ?>
+        <button type="button" class="boton<?= $destacado ? ' boton--primario' : '' ?>" disabled>Plan actual</button>
+    <?php else: ?>
+        <button
+            type="button"
+            class="boton boton-comprar-plan<?= $destacado ? ' boton--primario' : '' ?>"
+            data-id-plan="<?= $plan->obtenerIdPlan() ?>"
+            data-nombre-plan="<?= htmlspecialchars($plan->obtenerNombre(), ENT_QUOTES, 'UTF-8') ?>"
+        >Elegir plan</button>
+    <?php endif; ?>
 </div>
